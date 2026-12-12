@@ -37,7 +37,7 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 * Auswertung der Nutzlast SIA-DCS und Contact ID (ADM-CID) mit Klartext zu jedem Code.  
 * Je Alarmzentrale (Konto) eine Instanz mit Zustand je Bereich, Alarm, Sabotage, Störung, Netzausfall, Akku, Zonen, letzter Meldung und Überwachung der Verbindung.  
 * Konfigurator zum Anlegen der Instanzen für die Konten des Empfängers.  
-* Senden eigener Meldungen (SIA-DCS oder Contact ID) an einen Empfänger, per PHP-Befehl oder bei Änderung einer Variable, mit Quittung, Wiederholungen und Lebenszeichen.  
+* Senden eigener Meldungen (SIA-DCS oder Contact ID) an einen Empfänger, per Aktion, per PHP-Befehl oder wenn eine Variable einen bestimmten Wert annimmt, mit Quittung, Wiederholungen, Lebenszeichen und zyklischer Testmeldung.  
 
 ### Vorbemerkungen
 
@@ -84,7 +84,7 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
   Zustand einer Alarmzentrale (eines Kontos): Bereiche, Alarm, Sabotage, Störung, Zonen und letzte Meldung.  
 
 - __DC09 Sender__ ([Dokumentation](DC09Sender/README.md))  
-  Sendet Meldungen aus Symcon an einen Empfänger, per PHP-Befehl oder bei Änderung einer Variable.  
+  Sendet Meldungen aus Symcon an einen Empfänger, per Aktion, per PHP-Befehl oder wenn eine Variable einen bestimmten Wert annimmt, auf Wunsch mit Lebenszeichen und zyklischer Testmeldung.  
 
 ## 5. Anhang
 
