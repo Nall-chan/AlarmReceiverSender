@@ -44,6 +44,8 @@ class DC09AlarmPanel extends IPSModuleStrict
     private const PropertyAreas = 'Areas';
     private const PropertyZones = 'Zones';
     private const PropertySupervisionTimeout = 'SupervisionTimeout';
+    private const PropertyVerification = 'VerificationVariable';
+    private const PropertyScript = 'Script';
     /** Spalten der Listen */
     private const ColumnNumber = 'Number';
     private const ColumnName = 'Name';
@@ -72,6 +74,10 @@ class DC09AlarmPanel extends IPSModuleStrict
     private const VarRaw = 'RAW';
     private const VarPanelText = 'PANEL_TEXT';
     private const VarConnection = 'CONNECTION';
+    private const VarVerification = 'VERIFICATION';
+
+    /** Absender in $_IPS['SENDER'] des Skripts für die eigene Auswertung */
+    private const ScriptSender = 'DC09';
     /** Anzahl der Meldungen in den Diagnosedaten */
     private const DiagnosticsEntries = 50;
     /** Gruppen der anstehenden Ereignisse im Attribut */
@@ -94,6 +100,8 @@ class DC09AlarmPanel extends IPSModuleStrict
         $this->RegisterPropertyString(self::PropertyAreas, '[]');
         $this->RegisterPropertyString(self::PropertyZones, '[]');
         $this->RegisterPropertyInteger(self::PropertySupervisionTimeout, 0);
+        $this->RegisterPropertyBoolean(self::PropertyVerification, false);
+        $this->RegisterPropertyInteger(self::PropertyScript, 1);
         $this->RegisterAttributeString(self::AttributeState, '[]');
         $this->RegisterTimer(self::TimerSupervision, 0, 'IPS_RequestAction($_IPS["TARGET"], "' . self::TimerSupervision . '", true);');
         // Die Diagnosedaten bleiben bei ApplyChanges erhalten, damit eine Änderung der Konfiguration den Verlauf nicht löscht.
@@ -153,6 +161,19 @@ class DC09AlarmPanel extends IPSModuleStrict
         ], 1004, true);
         $this->MaintainText(self::VarRaw, 'Raw message', 1005);
         $this->MaintainText(self::VarPanelText, 'Text of the alarm panel', 1006);
+        // Zuschaltbar: Zusatzdaten V der letzten Meldung, z. B. der Link zu einem Kamerabild.
+        $this->MaintainVariable(self::VarVerification, $this->Translate('Verification data'), VARIABLETYPE_STRING, [
+            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION
+        ], 1007, $this->ReadPropertyBoolean(self::PropertyVerification));
+
+        // Skript für die eigene Auswertung als Referenz eintragen
+        foreach ($this->GetReferenceList() as $ReferenceID) {
+            $this->UnregisterReference($ReferenceID);
+        }
+        $ScriptID = $this->ReadPropertyInteger(self::PropertyScript);
+        if (IPS_ScriptExists($ScriptID)) {
+            $this->RegisterReference($ScriptID);
+        }
         $this->MaintainBoolean(self::VarConnection, 'Connection', 1100, 'Disconnected', 'Connected', 'link', true, true);
 
         // Variablen von Bereichen und Zonen, die nicht mehr in den Listen stehen, werden entfernt (Hinweis im Formular).
@@ -272,7 +293,9 @@ class DC09AlarmPanel extends IPSModuleStrict
         $Areas = $this->GetAreas() ?? [];
         // Text, den die Alarmzentrale selbst mitsendet: Zusatzdaten, sonst der Text im Ereignis (SIA-DCS).
         $PanelText = PanelText::fromExtendedData($Data[Field::ExtendedData] ?? []);
+        $Verification = PanelText::verification($Data[Field::ExtendedData] ?? []);
         $EventText = '';
+        $ScriptRuns = [];
         foreach ($Events as $Fields) {
             $Event = new Event();
             foreach ($Fields as $Name => $Value) {
@@ -309,6 +332,14 @@ class DC09AlarmPanel extends IPSModuleStrict
             $this->SetValue(self::VarLastZone, max(0, $Zone));
             $this->SetValue(self::VarLastArea, max(0, $Area));
             $EventText = $Event->Text;
+            $ScriptRuns[] = [
+                'CODE'       => $Event->Code,
+                'QUALIFIER'  => $Event->Qualifier,
+                'AREA'       => max(0, $Area),
+                'ZONE'       => max(0, $Zone),
+                'TEXT'       => $Text,
+                'PANEL_TEXT' => ($PanelText !== '') ? $PanelText : $Event->Text
+            ];
             $Trace['Events'][] = [
                 'Code'      => $Event->Code,
                 'Qualifier' => $Event->Qualifier,
@@ -324,6 +355,9 @@ class DC09AlarmPanel extends IPSModuleStrict
         $Diagnostics['Messages'] = array_slice($Diagnostics['Messages'], -self::DiagnosticsEntries);
         $this->Diagnostics = $Diagnostics;
         $this->SetValue(self::VarPanelText, ($PanelText !== '') ? $PanelText : $EventText);
+        if ($this->ReadPropertyBoolean(self::PropertyVerification)) {
+            $this->SetValue(self::VarVerification, $Verification);
+        }
         $this->WriteAttributeString(self::AttributeState, json_encode($State));
 
         $this->SetValue(self::VarAlarm, count($State[Category::Alarm]) > 0);
@@ -345,10 +379,51 @@ class DC09AlarmPanel extends IPSModuleStrict
         $Time = (int) ($Data[Field::Timestamp] ?? 0);
         $this->SetValue(self::VarLastTime, ($Time > 0) ? $Time : (int) ($Data[Field::Received] ?? time()));
         $this->SetValue(self::VarRaw, (string) $Data[Field::Data]);
+        $this->RunScript($ScriptRuns, $Data, $Verification);
         return '';
     }
 
     //################# PRIVATE
+
+    /**
+     * Startet das Skript für die eigene Auswertung, einmal je Ereignis der Meldung.
+     *
+     * Das Skript läuft in einem eigenen Thread, der Empfang wartet nicht darauf. Es erhält die Felder in $_IPS.
+     *
+     * @param array  $Runs         je Ereignis die Felder CODE, QUALIFIER, AREA, ZONE, TEXT, PANEL_TEXT
+     * @param array  $Data         Meldung des Receivers
+     * @param string $Verification Zusatzdaten V der Meldung
+     */
+    private function RunScript(array $Runs, array $Data, string $Verification): void
+    {
+        $ScriptID = $this->ReadPropertyInteger(self::PropertyScript);
+        if (!IPS_ScriptExists($ScriptID)) {
+            return;
+        }
+        $ExtendedData = [];
+        foreach ($Data[Field::ExtendedData] ?? [] as $Item) {
+            $Id = (string) ($Item['Id'] ?? '');
+            if (($Id !== '') && !isset($ExtendedData[$Id])) {
+                $ExtendedData[$Id] = (string) ($Item['Value'] ?? '');
+            }
+        }
+        $Time = (int) ($Data[Field::Timestamp] ?? 0);
+        $Common = [
+            'SENDER'        => self::ScriptSender,
+            'INSTANCE'      => $this->InstanceID,
+            'ACCOUNT'       => (string) ($Data[Field::Account] ?? ''),
+            'FORMAT'        => (string) ($Data[Field::Type] ?? ''),
+            'DATA'          => (string) ($Data[Field::Data] ?? ''),
+            'TIMESTAMP'     => ($Time > 0) ? $Time : (int) ($Data[Field::Received] ?? time()),
+            'ENCRYPTED'     => (bool) ($Data[Field::Encrypted] ?? false),
+            'CLIENT_IP'     => (string) ($Data[Field::ClientIP] ?? ''),
+            'VERIFICATION'  => $Verification,
+            'EXTENDED_DATA' => (string) json_encode((object) $ExtendedData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+        ];
+        foreach ($Runs as $Run) {
+            IPS_RunScriptEx($ScriptID, $Common + $Run);
+        }
+    }
 
     /**
      * Wendet ein Ereignis auf die anstehenden Ereignisse und die Zustände der Bereiche an.

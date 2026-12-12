@@ -23,6 +23,23 @@ class PanelText
     public const IdAlarmText = 'I';
     /** Kennbuchstabe, unter dem manche Übertragungsgeräte Gerätetyp, Firmware und Meldetext senden */
     public const IdDeviceText = 'Z';
+    /** Kennbuchstabe der Zusatzdaten zur Verifikation, z. B. der Link zu einem Bild oder Video (Annahme aus DC-09, nicht mit einem Gerät geprüft) */
+    public const IdVerification = 'V';
+
+    /**
+     * Liefert die Zusatzdaten zur Verifikation (V) oder einen leeren Text.
+     *
+     * @param array $ExtendedData Liste mit Einträgen ['Id' => Kennbuchstabe, 'Value' => Wert]
+     */
+    public static function verification(array $ExtendedData): string
+    {
+        foreach ($ExtendedData as $Item) {
+            if (($Item['Id'] ?? '') === self::IdVerification) {
+                return trim((string) ($Item['Value'] ?? ''));
+            }
+        }
+        return '';
+    }
 
     /**
      * Liefert den Meldetext aus den Zusatzdaten oder einen leeren Text.

@@ -99,6 +99,12 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 
 ### 2. Changelog
 
+**Version 0.03:**  
+
+**Neue Funktionen**  
+- [DC09 Alarmzentrale](DC09AlarmPanel/README.md): In den Experteneinstellungen lässt sich die Variable „Verifikationsdaten“ zuschalten. Sie zeigt die Zusatzdaten `V` der letzten Meldung, z. B. den Link zu einem Kamerabild  
+- [DC09 Alarmzentrale](DC09AlarmPanel/README.md): In den Experteneinstellungen lässt sich ein Skript für die eigene Auswertung eintragen. Es wird zu jedem Ereignis gestartet und erhält alle Felder der Meldung samt Zusatzdaten in `$_IPS`  
+
 **Version 0.02:**  
 
 **Neue Module**  

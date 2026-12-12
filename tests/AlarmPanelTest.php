@@ -339,6 +339,84 @@ class AlarmPanelTest extends TestCase
         $this->assertSame('', PanelText::fromExtendedData([['Id' => 'Z', 'Value' => 'ohne Trenner'], ['Id' => 'M', 'Value' => '0026B9E4268B']]));
     }
 
+    public function testVerificationVariable(): void
+    {
+        $Url = 'https://camera.example/clip?id=42&token=abc';
+        $Extended = [['Id' => 'V', 'Value' => $Url], ['Id' => 'M', 'Value' => '0026B9E4268B']];
+        // Ohne die Experteneinstellung gibt es die Variable nicht.
+        $this->assertFalse($this->Has('VERIFICATION'));
+        $this->Receive(FrameBuilder::event(MessageType::SiaDcs, ++$this->Sequence, '1111', 'Nri1/BA007', '', '', '0', time(), $Extended));
+        $this->assertFalse($this->Has('VERIFICATION'));
+
+        $this->Configure(['VerificationVariable' => true]);
+        $this->assertTrue($this->Has('VERIFICATION'));
+        $this->assertSame('', $this->Value('VERIFICATION'));
+        $this->Receive(FrameBuilder::event(MessageType::SiaDcs, ++$this->Sequence, '1111', 'Nri1/BA007', '', '', '0', time(), $Extended));
+        $this->assertSame($Url, $this->Value('VERIFICATION'));
+        // Eine Meldung ohne Verifikationsdaten leert die Variable.
+        $this->Sia('Nri1/BR007');
+        $this->assertSame('', $this->Value('VERIFICATION'));
+
+        $this->Configure(['VerificationVariable' => false]);
+        $this->assertFalse($this->Has('VERIFICATION'));
+        $this->assertSame($Url, PanelText::verification($Extended));
+        $this->assertSame('', PanelText::verification([['Id' => 'I', 'Value' => 'Text']]));
+    }
+
+    public function testScript(): void
+    {
+        $GLOBALS['DC09ScriptRuns'] = [];
+        $ScriptID = IPS_CreateScript(0);
+        IPS_SetScriptContent($ScriptID, '<?php $GLOBALS["DC09ScriptRuns"][] = $_IPS;');
+        // Ohne Skript passiert nichts.
+        $this->Sia('Nri1/BA007');
+        $this->assertCount(0, $GLOBALS['DC09ScriptRuns']);
+
+        $this->Configure(['Script' => $ScriptID]);
+        $this->assertContains($ScriptID, IPS_GetReferenceList($this->Panel));
+        $Url = 'https://camera.example/clip?id=42';
+        $Time = time();
+        $this->Receive(FrameBuilder::event(MessageType::SiaDcs, ++$this->Sequence, '1111', 'Nri1/BA007^Flur^', '', '', '0', $Time, [
+            ['Id' => 'V', 'Value' => $Url], ['Id' => 'M', 'Value' => '0026B9E4268B'], ['Id' => 'K', 'Value' => 'geheim']
+        ]));
+        $this->assertCount(1, $GLOBALS['DC09ScriptRuns']);
+        $Run = $GLOBALS['DC09ScriptRuns'][0];
+        $this->assertSame('DC09', $Run['SENDER']);
+        $this->assertSame($this->Panel, $Run['INSTANCE']);
+        $this->assertSame('1111', $Run['ACCOUNT']);
+        $this->assertSame(MessageType::SiaDcs, $Run['FORMAT']);
+        $this->assertSame('BA', $Run['CODE']);
+        $this->assertSame(1, $Run['AREA']);
+        $this->assertSame(7, $Run['ZONE']);
+        $this->assertSame($this->Value('LAST_TEXT'), $Run['TEXT']);
+        $this->assertSame('Flur', $Run['PANEL_TEXT']);
+        $this->assertSame($Time, $Run['TIMESTAMP']);
+        $this->assertFalse($Run['ENCRYPTED']);
+        $this->assertSame(self::Host, $Run['CLIENT_IP']);
+        $this->assertSame($Url, $Run['VERIFICATION']);
+        $this->assertStringContainsString('BA007', $Run['DATA']);
+        // Alle Zusatzdaten außer dem Schlüssel
+        $this->assertSame(['V' => $Url, 'M' => '0026B9E4268B'], json_decode($Run['EXTENDED_DATA'], true));
+
+        // Contact ID mit Kennzeichen, ohne Zusatzdaten
+        $this->Cid('3130 01 007');
+        $Run = $GLOBALS['DC09ScriptRuns'][1];
+        $this->assertSame('130', $Run['CODE']);
+        $this->assertSame('3', $Run['QUALIFIER']);
+        $this->assertSame('{}', $Run['EXTENDED_DATA']);
+        $this->assertSame('', $Run['VERIFICATION']);
+
+        // Lebenszeichen starten das Skript nicht.
+        $this->Receive(FrameBuilder::event(MessageType::Supervision, ++$this->Sequence, '1111', ''));
+        $this->assertCount(2, $GLOBALS['DC09ScriptRuns']);
+
+        // Ohne Skript wird die Referenz gelöst.
+        $this->Configure(['Script' => 1]);
+        $this->assertNotContains($ScriptID, IPS_GetReferenceList($this->Panel));
+        $this->Sia('Nri1/BR007');
+        $this->assertCount(2, $GLOBALS['DC09ScriptRuns']);
+    }
+
     public function testCodesWithoutEffectShowText(): void
     {
         // SIA-DCS: Text aus der Codetabelle, kein Zustand

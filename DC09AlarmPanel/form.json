@@ -132,6 +132,30 @@
         {
             "type": "Label",
             "caption": "Removing an area or a zone from the lists deletes its variable. The name is only used when the variable is created."
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Expert settings",
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "VerificationVariable",
+                    "caption": "Variable for verification data"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Some alarm panels send verification data with a message (extended data V), e.g. the link to a camera image. The variable shows the data of the last message. Switching it off deletes the variable."
+                },
+                {
+                    "type": "SelectScript",
+                    "name": "Script",
+                    "caption": "Script for own evaluation"
+                },
+                {
+                    "type": "Label",
+                    "caption": "The script is started for every event of a message and receives its fields in $_IPS, including all extended data (EXTENDED_DATA as JSON). The fields are listed in the documentation."
+                }
+            ]
         }
     ],
     "actions": [

@@ -33,6 +33,8 @@ Zustand einer Alarmzentrale (eines Kontos) aus den Meldungen nach SIA DC-09: Ber
 - Zeigt, ob ein Alarm, eine Sabotage, eine Störung, ein Netzausfall oder ein schwacher Akku ansteht, und die Art des letzten Alarms (Einbruch, Feuer, Wasser, Überfall, Sabotage, Technik).
 - Zeigt je eingetragener Zone, ob sie ausgelöst ist.
 - Zeigt die letzte Meldung mit Code, Klartext, Zone, Bereich und Zeit, die Rohmeldung und den Text, den die Alarmzentrale selbst mitsendet.
+- Zeigt auf Wunsch die Verifikationsdaten der letzten Meldung, z. B. den Link zu einem Kamerabild.
+- Startet auf Wunsch zu jedem Ereignis ein eigenes Skript, das alle Felder der Meldung samt Zusatzdaten erhält.
 - Überwacht die Verbindung: Bleiben die Meldungen und Lebenszeichen der Alarmzentrale länger als eingestellt aus, wird die Verbindung als gestört angezeigt.
 
 > [!IMPORTANT]
@@ -65,6 +67,13 @@ __Konfigurationsseite__:
 | Bereiche                              | Areas              | string  | []           | Liste der Bereiche als JSON mit den Feldern `Number` (Nummer des Bereichs in der Alarmzentrale) und `Name`. |
 | Zonen                                 | Zones              | string  | []           | Liste der Zonen als JSON mit den Feldern `Number` (Nummer der Zone bzw. Meldelinie), `Name` und `Type` (Art). |
 
+__Experteneinstellungen__:
+
+| Eigenschaft                           | Name                 | Typ     | Standardwert | Beschreibung |
+| :------------------------------------ | :------------------- | :------ | :----------- | :----------- |
+| Variable für Verifikationsdaten       | VerificationVariable | boolean | false        | Legt die Variable `Verifikationsdaten` an. Sie zeigt die Zusatzdaten `V` der letzten Meldung, z. B. den Link zu einem Kamerabild. Abschalten löscht die Variable. |
+| Skript für die eigene Auswertung      | Script               | integer | 1            | Skript, das zu jedem Ereignis einer Meldung gestartet wird, siehe [Skript für die eigene Auswertung](#skript-für-die-eigene-auswertung). |
+
 Art einer Zone (`Type`): `1` = Einbruch, `2` = Feuer, `3` = Wasser, `4` = Überfall, `5` = Sabotage, `6` = Technik. Die Art wird nur gebraucht, wenn die Alarmzentrale einen Alarm ohne nähere Angabe meldet (SIA-DCS `UA`, Contact ID `140`). Sonst ergibt sich die Art des Alarms aus dem Code.
 
 - Jeder Bereich der Liste erhält eine Variable mit seinem Zustand. Ohne Bereiche, oder wenn die Alarmzentrale Scharf und Unscharf ohne Bereich meldet, gibt es die Variable `Zustand` für die ganze Alarmzentrale.
@@ -85,6 +94,49 @@ $Zones = [
 IPS_SetProperty(12345, 'Zones', json_encode($Zones));
 IPS_ApplyChanges(12345);
 ```
+
+### Skript für die eigene Auswertung <!-- omit in toc -->
+
+Eine Meldung kann nach der eigentlichen Nutzlast Zusatzdaten enthalten, jeweils mit einem Kennbuchstaben, z. B. `[Vhttps://…]` für Verifikationsdaten oder `[M0026B9E4268B]` für die MAC-Adresse. Welche Zusatzdaten eine Alarmzentrale sendet, hängt vom Hersteller ab. Die Instanz selbst wertet nur den Alarmtext (`I`) und auf Wunsch die Verifikationsdaten (`V`) aus.  
+
+Für alles Weitere lässt sich in den Experteneinstellungen ein Skript eintragen. Es wird nach dem Auswerten der Meldung für jedes Ereignis einmal gestartet, die Statusvariablen haben dann schon den neuen Stand. Lebenszeichen starten das Skript nicht. Das Skript läuft unabhängig vom Empfang, die Quittung an die Alarmzentrale wartet nicht darauf.  
+
+Das Skript erhält diese Felder in `$_IPS`:
+
+| Feld            | Typ     | Beschreibung |
+| :-------------- | :------ | :----------- |
+| SENDER          | string  | Immer `DC09`. |
+| INSTANCE        | integer | ID der Instanz, die das Skript gestartet hat. |
+| ACCOUNT         | string  | Kontonummer. |
+| FORMAT          | string  | `SIA-DCS` oder `ADM-CID`. |
+| CODE            | string  | Code des Ereignisses, z. B. `BA` oder `130`. |
+| QUALIFIER       | string  | Kennzeichen. Contact ID: `1` neues Ereignis oder Unscharf, `3` Rückstellung oder Scharf, `6` Zustand besteht weiterhin. SIA-DCS: `N` neues Ereignis, `O` nachgemeldetes Ereignis. |
+| AREA            | integer | Bereich, `0` wenn die Meldung keinen nennt. |
+| ZONE            | integer | Zone, `0` wenn die Meldung keine nennt. |
+| TEXT            | string  | Klartext zum Code, wie in der Variable `Letzte Meldung`. |
+| PANEL_TEXT      | string  | Text, den die Alarmzentrale selbst mitsendet. |
+| TIMESTAMP       | integer | Zeitstempel der Meldung, ohne Zeitstempel die Zeit des Empfangs. |
+| DATA            | string  | Nutzlast der Meldung, z. B. `1130 00 004`. |
+| ENCRYPTED       | boolean | Die Meldung war verschlüsselt. |
+| CLIENT_IP       | string  | Adresse des Absenders. |
+| VERIFICATION    | string  | Zusatzdaten `V`, leer wenn nicht enthalten. |
+| EXTENDED_DATA   | string  | Alle Zusatzdaten als JSON-Objekt, Kennbuchstabe => Wert, z. B. `{"V":"https://…","M":"0026B9E4268B"}`. Ohne Zusatzdaten `{}`. |
+
+Beispiel: Link aus den Verifikationsdaten bei einem Einbruchalarm in eine eigene Variable schreiben.
+
+```php
+<?php
+if ($_IPS['SENDER'] != 'DC09') {
+    return;
+}
+$Extended = json_decode($_IPS['EXTENDED_DATA'], true);
+if (($_IPS['CODE'] == 'BA') && isset($Extended['V'])) {
+    SetValueString(12345, $Extended['V']);
+}
+```
+
+> [!NOTE]
+> Zusatzdaten mit einem Schlüssel (`K`) gibt der Empfänger nicht weiter, sie fehlen deshalb auch im Skript.
 
 ### Diagnosedaten <!-- omit in toc -->
 
@@ -121,6 +173,7 @@ Die Daten liegen nur im Arbeitsspeicher und beginnen nach einem Neustart von Sym
 | LAST_TIME     | Zeit der letzten Meldung      | integer | Zeitstempel. |
 | RAW           | Rohmeldung                    | string  | Nutzlast der letzten Meldung, z. B. `1130 00 004`. |
 | PANEL_TEXT    | Text der Alarmzentrale        | string  | Text, den die Alarmzentrale selbst zur letzten Meldung mitsendet, z. B. der Meldetext einer Meldelinie. Leer, wenn die Meldung keinen Text enthält. |
+| VERIFICATION  | Verifikationsdaten            | string  | Zusatzdaten `V` der letzten Meldung, z. B. der Link zu einem Kamerabild. Leer, wenn die Meldung keine enthält. Nur vorhanden, wenn in den Experteneinstellungen eingeschaltet. |
 | CONNECTION    | Verbindung                    | boolean | Verbunden oder Gestört, siehe Überwachungszeit. |
 
 So entsteht der Zustand:
