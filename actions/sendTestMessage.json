@@ -1,0 +1,28 @@
+{
+    "id": "{07D3E527-F261-441A-A7D2-6E0BF077DCA1}",
+    "caption": "Send test message",
+    "description": "Sends a test message to the receiver",
+    "category": "target",
+    "form": [],
+    "action": "DC09_SendTestMessage($_IPS['TARGET']);",
+    "restrictions": {
+        "objectType": [
+            1
+        ],
+        "moduleID": [
+            "{DC4672D7-CDF0-4579-AFED-A47F897A7831}"
+        ],
+        "includeEnvironments": [
+            "Default",
+            "TestCommands"
+        ]
+    },
+    "priority": 5,
+    "format": "Send test message",
+    "locale": {
+        "de": {
+            "Send test message": "Testmeldung senden",
+            "Sends a test message to the receiver": "Sendet eine Testmeldung an den Empfänger"
+        }
+    }
+}

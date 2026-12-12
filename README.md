@@ -9,7 +9,7 @@
 
 # Symcon-Library: SIA DC-09 <!-- omit in toc -->
 
-Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsgeräten nach SIA DC-09 über IP, mit SIA-DCS- oder Contact-ID-Nutzlast (ADM-CID).  
+Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsgeräten nach SIA DC-09 über IP, mit SIA-DCS- oder Contact-ID-Nutzlast (ADM-CID), und sendet eigene Meldungen an einen Empfänger.  
 
 > [!WARNING]
 > Diese Library ist in der Testphase. Getestet ist sie bisher mit einem Übertragungsgerät (Contact ID über TCP, unverschlüsselt und mit AES-128) und mit Software-Gegenstellen.
@@ -37,12 +37,14 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 * Auswertung der Nutzlast SIA-DCS und Contact ID (ADM-CID) mit Klartext zu jedem Code.  
 * Je Alarmzentrale (Konto) eine Instanz mit Zustand je Bereich, Alarm, Sabotage, Störung, Netzausfall, Akku, Zonen, letzter Meldung und Überwachung der Verbindung.  
 * Konfigurator zum Anlegen der Instanzen für die Konten des Empfängers.  
+* Senden eigener Meldungen (SIA-DCS oder Contact ID) an einen Empfänger, per PHP-Befehl oder bei Änderung einer Variable, mit Quittung, Wiederholungen und Lebenszeichen.  
 
 ### Vorbemerkungen
 
 #### Zur Library
 
 * Nur Meldungen, keine Steuerung: Scharf- und Unscharfschalten ist über SIA DC-09 nicht möglich.  
+* Der [DC09 Sender](DC09Sender/README.md) ist keine zertifizierte Alarmübertragung nach EN 50136.  
 * SIA DC-09 meldet Ereignisse, keinen Zustand. Die Library leitet den Zustand aus den Ereignissen ab (z. B. Alarm und Rückstellung, Scharf und Unscharf). Bis die Alarmzentrale das erste passende Ereignis meldet, ist der Zustand unbekannt.  
 * Zonen und Bereiche kommen als Nummern. Die Namen werden in der Instanz der Alarmzentrale gepflegt.  
 * **Diese Library ersetzt keine Aufschaltung auf eine Notruf- und Serviceleitstelle.**  
@@ -81,6 +83,9 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 - __DC09 Alarmzentrale__ ([Dokumentation](DC09AlarmPanel/README.md))  
   Zustand einer Alarmzentrale (eines Kontos): Bereiche, Alarm, Sabotage, Störung, Zonen und letzte Meldung.  
 
+- __DC09 Sender__ ([Dokumentation](DC09Sender/README.md))  
+  Sendet Meldungen aus Symcon an einen Empfänger, per PHP-Befehl oder bei Änderung einer Variable.  
+
 ## 5. Anhang
 
 ### 1. GUID der Module
@@ -90,8 +95,18 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 | DC09 Receiver | Splitter | {73F91B7E-600E-42F5-9660-A164A93CFB85} |
 | DC09 Configurator | Konfigurator | {5E0EA399-4F55-429F-811B-B85AD3A53F3F} |
 | DC09 Alarm Panel | Gerät | {30C6F8B8-1772-478A-BCB6-D7345D30EA3D} |
+| DC09 Sender | Gerät | {DC4672D7-CDF0-4579-AFED-A47F897A7831} |
 
 ### 2. Changelog
+
+**Version 0.02:**  
+
+**Neue Module**  
+- [DC09 Sender](DC09Sender/README.md): sendet Meldungen nach SIA DC-09 (SIA-DCS oder Contact ID, TCP oder UDP, optional AES) an einen Empfänger, per Aktion, per PHP-Befehl oder wenn eine Variable einen bestimmten Wert annimmt  
+
+**Geändertes Verhalten**  
+- [DC09 Alarmzentrale](DC09AlarmPanel/README.md): Die Texte der Contact-ID-Codes wurden mit einer Codeliste abgeglichen. Geänderte Texte: `121` „Bedrohungsalarm“, `159` „Temperatur zu niedrig“, `162` „Kohlenmonoxid-Alarm“  
+- [DC09 Alarmzentrale](DC09AlarmPanel/README.md): Weitere Contact-ID-Codes werden mit Klartext angezeigt (u. a. `168`, `169`, `314`, `316`, `358`, `394` und Codes ab `900`)  
 
 **Version 0.01:**  
 
@@ -118,4 +133,4 @@ Wunschliste:
 
 Diese Library steht in keiner Verbindung zur Security Industry Association (SIA) oder zu Herstellern von Alarmzentralen. Marken gehören ihren jeweiligen Inhabern und werden nur zur Bezeichnung kompatibler Geräte verwendet.  
 
-Die Kenntnisse über das Protokoll stammen aus frei verfügbaren Quellen. Die Liste der SIA-DCS-Codes wurde mit dem Projekt [pysiaalarm](https://github.com/eavanvalkenburg/pysiaalarm) abgeglichen (MIT-Lizenz, Copyright (c) 2021 E.A. van Valkenburg).  
+Die Kenntnisse über das Protokoll stammen aus frei verfügbaren Quellen. Die Liste der SIA-DCS-Codes wurde mit dem Projekt [pysiaalarm](https://github.com/eavanvalkenburg/pysiaalarm) abgeglichen (MIT-Lizenz, Copyright (c) 2021 E.A. van Valkenburg), die Liste der Contact-ID-Codes mit einer frei verfügbaren Codeliste des Formats.  

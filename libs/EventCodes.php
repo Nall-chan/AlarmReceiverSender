@@ -6,7 +6,8 @@ declare(strict_types=1);
  * Texte zu den Ereigniscodes (SIA-DCS und Contact ID), die den Zustand der Alarmzentrale nicht ändern
  * oder deren Text nicht in EventClassifier steht.
  * Die Liste der SIA-Codes wurde mit pysiaalarm abgeglichen (MIT, Copyright (c) 2021 E.A. van Valkenburg,
- * https://github.com/eavanvalkenburg/pysiaalarm). Die Texte sind eigene Kurzfassungen.
+ * https://github.com/eavanvalkenburg/pysiaalarm). Die Contact-ID-Codes wurden mit der Liste
+ * „Contact ID as of 10/1/2012“ (Honeywell/Ademco) abgeglichen. Die Texte sind eigene Kurzfassungen.
  *
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
@@ -231,6 +232,7 @@ class EventCodes
         '118' => 'Near alarm (fire)',
         '124' => 'Duress, access granted',
         '125' => 'Duress, egress granted',
+        '126' => 'Hold-up suspicion',
         '138' => 'Near alarm (burglary)',
         '141' => 'Polling loop open',
         '142' => 'Polling loop short',
@@ -245,6 +247,8 @@ class EventCodes
         '158' => 'High temperature',
         '161' => 'Loss of air flow',
         '163' => 'Tank level',
+        '168' => 'High humidity',
+        '169' => 'Low humidity',
         '200' => 'Fire supervisory',
         '201' => 'Low water pressure',
         '202' => 'Low CO2',
@@ -261,6 +265,7 @@ class EventCodes
         '310' => 'Ground fault',
         '312' => 'Power supply overcurrent',
         '313' => 'Engineer reset',
+        '314' => 'Primary power supply failure',
         '320' => 'Sounder/relay trouble',
         '321' => 'Bell 1 trouble',
         '322' => 'Bell 2 trouble',
@@ -279,11 +284,13 @@ class EventCodes
         '342' => 'Expansion module mains failure',
         '343' => 'Expansion module self-test failure',
         '344' => 'Radio receiver jam detected',
+        '345' => 'AES encryption disabled',
         '352' => 'Phone line 2 trouble',
         '353' => 'Long range radio transmitter fault',
         '355' => 'Loss of radio supervision',
         '356' => 'Loss of central polling',
         '357' => 'Long range radio antenna problem',
+        '358' => 'Periodic communication test failed',
         '370' => 'Protection loop trouble',
         '371' => 'Protection loop open',
         '372' => 'Protection loop short',
@@ -298,6 +305,7 @@ class EventCodes
         '391' => 'Sensor watch trouble',
         '392' => 'Drift compensation error',
         '393' => 'Maintenance alert',
+        '394' => 'CO detector needs replacement',
         '404' => 'Late open/close',
         '405' => 'Deferred open/close',
         '411' => 'Callback request made',
@@ -320,6 +328,9 @@ class EventCodes
         '432' => 'Access relay failure',
         '433' => 'Access request to exit shunt',
         '434' => 'Access door status monitor shunt',
+        '435' => 'Second person access',
+        '436' => 'Irregular access',
+        '443' => 'Armed with system trouble',
         '450' => 'Exception open/close',
         '451' => 'Early open/close',
         '452' => 'Late open/close',
@@ -357,6 +368,8 @@ class EventCodes
         '575' => 'Swinger bypass',
         '576' => 'Access zone shunt',
         '577' => 'Access point bypass',
+        '578' => 'Vault bypass',
+        '579' => 'Vent zone bypass',
         '603' => 'Periodic radio transmission',
         '604' => 'Fire test',
         '605' => 'Status report to follow',
@@ -383,7 +396,22 @@ class EventCodes
         '631' => 'Exception schedule changed',
         '632' => 'Access schedule changed',
         '641' => 'Senior watch trouble',
-        '642' => 'Latchkey alert'
+        '642' => 'Latchkey alert',
+        '654' => 'System inactivity',
+        '655' => 'User code modified by installer',
+        '900' => 'Download aborted',
+        '901' => 'Download start/end',
+        '902' => 'Download interrupted',
+        '910' => 'Auto-close with bypass',
+        '911' => 'Bypass closing',
+        '912' => 'Fire alarm silenced',
+        '921' => 'Access denied, code unknown',
+        '922' => 'Supervisory point alarm',
+        '923' => 'Supervisory point bypass',
+        '924' => 'Supervisory point trouble',
+        '925' => 'Hold-up point bypass',
+        '926' => 'Mains failure for 4 hours',
+        '927' => 'Output trouble'
     ];
 
     /**

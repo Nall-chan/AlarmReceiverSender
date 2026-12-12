@@ -1,0 +1,69 @@
+{
+    "id": "{BCB8D85E-D111-4975-8BE0-7EE6143FE90B}",
+    "caption": "Send message",
+    "description": "Sends a message with the selected event code to the receiver",
+    "category": "target",
+    "form": [
+        "$Format = IPS_GetProperty($_IPS['TARGET'], 'Format');",
+        "$Options = [];",
+        "foreach (DC09_GetEventCodes($_IPS['TARGET'], $Format) as $Entry) {",
+        "    $Options[] = ['caption' => $Entry['Code'] . ' - ' . $Entry['Text'], 'value' => (string) $Entry['Code']];",
+        "}",
+        "$Form = [];",
+        "if ($Format == 1) {",
+        "    $Form[] = [",
+        "        'type' => 'Select',",
+        "        'name' => 'QUALIFIER',",
+        "        'caption' => 'Qualifier (not for armed and disarmed)',",
+        "        'value' => $_IPS['QUALIFIER'] ?? '1',",
+        "        'options' => [",
+        "            ['caption' => 'New event', 'value' => '1'],",
+        "            ['caption' => 'Restore', 'value' => '3'],",
+        "            ['caption' => 'Status report', 'value' => '6']",
+        "        ]",
+        "    ];",
+        "}",
+        "$Form[] = [",
+        "    'type' => 'Select',",
+        "    'name' => 'CODE',",
+        "    'caption' => 'Code',",
+        "    'width' => '400px',",
+        "    'value' => $_IPS['CODE'] ?? ($Options[0]['value'] ?? ''),",
+        "    'options' => $Options",
+        "];",
+        "$Form[] = ['type' => 'NumberSpinner', 'name' => 'AREA', 'caption' => 'Area', 'minimum' => 0, 'maximum' => ($Format == 1) ? 99 : 9999, 'value' => $_IPS['AREA'] ?? 0];",
+        "$Form[] = ['type' => 'NumberSpinner', 'name' => 'ZONE', 'caption' => 'Zone', 'minimum' => 0, 'maximum' => ($Format == 1) ? 999 : 9999, 'value' => $_IPS['ZONE'] ?? 0];",
+        "$Form[] = ['type' => 'ValidationTextBox', 'name' => 'TEXT', 'caption' => 'Text', 'value' => $_IPS['TEXT'] ?? ''];",
+        "return $Form;"
+    ],
+    "action": "DC09_SendEvent($_IPS['TARGET'], ((strlen($_IPS['CODE']) == 3) ? ($_IPS['QUALIFIER'] ?? '') : '') . $_IPS['CODE'], $_IPS['AREA'], $_IPS['ZONE'], $_IPS['TEXT']);",
+    "restrictions": {
+        "objectType": [
+            1
+        ],
+        "moduleID": [
+            "{DC4672D7-CDF0-4579-AFED-A47F897A7831}"
+        ],
+        "includeEnvironments": [
+            "Default",
+            "TestCommands"
+        ]
+    },
+    "priority": 10,
+    "format": "Send message {CODE}",
+    "locale": {
+        "de": {
+            "Send message": "Meldung senden",
+            "Sends a message with the selected event code to the receiver": "Sendet eine Meldung mit dem gewählten Ereigniscode an den Empfänger",
+            "Qualifier (not for armed and disarmed)": "Kennzeichen (nicht bei Scharf und Unscharf)",
+            "New event": "Neues Ereignis",
+            "Restore": "Rückstellung",
+            "Status report": "Zustandsmeldung",
+            "Code": "Code",
+            "Area": "Bereich",
+            "Zone": "Zone",
+            "Text": "Text",
+            "Send message {CODE}": "Sende Meldung {CODE}"
+        }
+    }
+}

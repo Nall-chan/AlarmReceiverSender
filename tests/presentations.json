@@ -1,0 +1,45 @@
+{
+    "{3319437D-7CDE-699D-750A-3C6A3841FA75}": {
+        "caption": "Value Presentation",
+        "variableType": [0, 1, 2, 3],
+        "presentationParameters": {
+            "COLOR": {"type": 1},
+            "CONTENT_COLOR": {"type": 1},
+            "DISPLAY_TYPE": {"type": 1, "values": [0, 1]},
+            "ICON": {"type": 3},
+            "PERCENTAGE": {"type": 0},
+            "PREFIX": {"type": 3},
+            "PREVIEW_STYLE": {"type": 1, "values": [0, 1, 2]},
+            "SHOW_PREVIEW": {"type": 0},
+            "SUFFIX": {"type": 3},
+            "USAGE_TYPE": {"type": 1, "values": [0, 1]}
+        },
+        "groups": [
+            {"variableType": [0], "presentationParameters": {"OPTIONS": {"type": 3}}},
+            {
+                "variableType": [1, 2],
+                "presentationParameters": {
+                    "DECIMAL_SEPARATOR": {"type": 3},
+                    "DIGITS": {"type": 1},
+                    "INTERVALS": {"type": 3},
+                    "INTERVALS_ACTIVE": {"type": 0},
+                    "MAX": {"type": "variableType"},
+                    "MIN": {"type": "variableType"},
+                    "THOUSANDS_SEPARATOR": {"type": 3}
+                }
+            },
+            {"variableType": [3], "presentationParameters": {"MULTILINE": {"type": 0}, "OPTIONS": {"type": 3}}}
+        ]
+    },
+    "{497C4845-27FA-6E4F-AE37-5D951D3BDBF9}": {
+        "caption": "Date/Time",
+        "variableType": [1, 2],
+        "presentationParameters": {
+            "DATE": {"type": 1, "values": [0, 1, 2, 3]},
+            "DAY_OF_THE_WEEK": {"type": 0},
+            "MONTH_TEXT": {"type": 0},
+            "TIME": {"type": 1, "values": [0, 1, 2]}
+        },
+        "groups": []
+    }
+}

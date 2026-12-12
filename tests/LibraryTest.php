@@ -17,7 +17,7 @@ class LibraryTest extends TestCaseSymconValidation
     public function testInstanceFunctionsDoNotCollideWithPhp(): void
     {
         $Internal = get_defined_functions()['internal'];
-        foreach (['DC09Receiver', 'DC09AlarmPanel', 'DC09Configurator'] as $Module) {
+        foreach (['DC09Receiver', 'DC09AlarmPanel', 'DC09Configurator', 'DC09Sender'] as $Module) {
             $Source = file_get_contents(__DIR__ . '/../' . $Module . '/module.php');
             preg_match_all('/public function (\w+)\(/', $Source, $Matches);
             $this->assertNotEmpty($Matches[1]);

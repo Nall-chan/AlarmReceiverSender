@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 include_once __DIR__ . '/stubs/autoload.php';
 require_once __DIR__ . '/../libs/DC09Protocol.php';
+require_once __DIR__ . '/PresentationAssertions.php';
 
 use PHPUnit\Framework\TestCase;
 use SIADC09\AlarmType;
@@ -22,6 +23,8 @@ use SIADC09\PanelText;
  */
 class AlarmPanelTest extends TestCase
 {
+    use PresentationAssertions;
+
     private const Host = '192.0.2.10';
     private const Areas = [['Number' => 1, 'Name' => 'Haus'], ['Number' => 2, 'Name' => '']];
     private const Zones = [
@@ -53,6 +56,20 @@ class AlarmPanelTest extends TestCase
         $this->Panel = IPS_CreateInstance(GUID::AlarmPanel);
         IPS_ConnectInstance($this->Panel, $this->Receiver);
         $this->Configure(['Account' => '1111', 'Areas' => json_encode(self::Areas), 'Zones' => json_encode(self::Zones)]);
+    }
+
+    /**
+     * Jede Variable nutzt nur Parameter, die ihre Darstellung für den Variablentyp kennt, mit dem richtigen Typ.
+     */
+    public function testPresentationParameters(): void
+    {
+        // Ohne Bereiche entsteht zusätzlich der Gesamtzustand, danach kommen Bereiche und Zonen wieder dazu.
+        $this->Configure(['Areas' => '[]']);
+        $this->Configure(['Areas' => json_encode(self::Areas)]);
+        $Checked = $this->assertPresentationParameters($this->Panel);
+        foreach (['STATE', 'AREA_1', 'AREA_2', 'ALARM', 'ALARM_TYPE', 'TAMPER', 'TROUBLE', 'AC_LOSS', 'LOW_BATTERY', 'ZONE_7', 'ZONE_8', 'LAST_CODE', 'LAST_TEXT', 'LAST_ZONE', 'LAST_AREA', 'LAST_TIME', 'RAW', 'PANEL_TEXT', 'CONNECTION'] as $Ident) {
+            $this->assertContains($Ident, $Checked);
+        }
     }
 
     public function testStatusAndSummary(): void

@@ -270,6 +270,7 @@ class EventClassifier
      * Contact ID: Ereigniscode => [Wirkung, Text neu, Text Rückstellung, Art des Alarms]
      * Bei Category::Arm bedeutet „neu“ unscharf und „Rückstellung“ scharf.
      * Leere Texte: Der Text steht in EventCodes::Cid.
+     * Codes und Bedeutung abgeglichen mit der Liste „Contact ID as of 10/1/2012“ (Honeywell/Ademco).
      */
     public const CidCodes = [
         '100' => [Category::Alarm, 'Medical alarm', 'Medical alarm restored', AlarmType::Technical],
@@ -277,7 +278,7 @@ class EventClassifier
         '111' => [Category::Alarm, 'Fire alarm', 'Fire alarm restored', AlarmType::Fire],
         '114' => [Category::Alarm, 'Heat alarm', 'Heat alarm restored', AlarmType::Fire],
         '120' => [Category::Alarm, 'Panic alarm', 'Panic alarm restored', AlarmType::HoldUp],
-        '121' => [Category::Alarm, 'Hold-up alarm', 'Hold-up alarm restored', AlarmType::HoldUp],
+        '121' => [Category::Alarm, 'Duress alarm', 'Duress alarm restored', AlarmType::HoldUp],
         '122' => [Category::Alarm, 'Panic alarm', 'Panic alarm restored', AlarmType::HoldUp],
         '123' => [Category::Alarm, 'Panic alarm', 'Panic alarm restored', AlarmType::HoldUp],
         '130' => [Category::Alarm, 'Burglary alarm', 'Burglary alarm restored', AlarmType::Burglary],
@@ -296,8 +297,8 @@ class EventClassifier
         '150' => [Category::Alarm, 'Alarm', 'Alarm restored', AlarmType::Technical],
         '151' => [Category::Alarm, 'Gas alarm', 'Gas alarm restored', AlarmType::Technical],
         '154' => [Category::Alarm, 'Water alarm', 'Water alarm restored', AlarmType::Water],
-        '159' => [Category::Alarm, 'Freeze alarm', 'Freeze alarm restored', AlarmType::Technical],
-        '162' => [Category::Alarm, 'Gas alarm', 'Gas alarm restored', AlarmType::Technical],
+        '159' => [Category::Alarm, 'Low temperature alarm', 'Low temperature alarm restored', AlarmType::Technical],
+        '162' => [Category::Alarm, 'Carbon monoxide alarm', 'Carbon monoxide alarm restored', AlarmType::Technical],
         '300' => [Category::Trouble, 'Trouble', 'Trouble restored'],
         '301' => [Category::AcLoss, 'Mains failure', 'Mains restored'],
         '302' => [Category::LowBattery, 'Battery low', 'Battery restored'],
@@ -329,7 +330,10 @@ class EventClassifier
         '158' => [Category::Alarm, '', '', AlarmType::Technical],
         '161' => [Category::Alarm, '', '', AlarmType::Technical],
         '163' => [Category::Alarm, '', '', AlarmType::Technical],
+        '168' => [Category::Alarm, '', '', AlarmType::Technical],
+        '169' => [Category::Alarm, '', '', AlarmType::Technical],
         '374' => [Category::Alarm, '', '', AlarmType::Burglary],
+        '316' => [Category::Tamper, 'Tamper', 'Tamper restored'],
         '341' => [Category::Tamper, 'Tamper of expansion device', 'Tamper of expansion device restored'],
         '375' => [Category::Trouble, 'Panic trouble', 'Panic trouble restored'],
         '376' => [Category::Trouble, 'Hold-up trouble', 'Hold-up trouble restored'],
@@ -346,6 +350,7 @@ class EventClassifier
         '307' => [Category::Trouble, '', ''],
         '310' => [Category::Trouble, '', ''],
         '312' => [Category::Trouble, '', ''],
+        '314' => [Category::Trouble, '', ''],
         '320' => [Category::Trouble, '', ''],
         '321' => [Category::Trouble, '', ''],
         '322' => [Category::Trouble, '', ''],
@@ -366,6 +371,7 @@ class EventClassifier
         '355' => [Category::Trouble, '', ''],
         '356' => [Category::Trouble, '', ''],
         '357' => [Category::Trouble, '', ''],
+        '358' => [Category::Trouble, '', ''],
         '370' => [Category::Trouble, '', ''],
         '371' => [Category::Trouble, '', ''],
         '372' => [Category::Trouble, '', ''],
@@ -379,6 +385,7 @@ class EventClassifier
         '391' => [Category::Trouble, '', ''],
         '392' => [Category::Trouble, '', ''],
         '393' => [Category::Trouble, '', ''],
+        '394' => [Category::Trouble, '', ''],
         '400' => [Category::Arm, 'Disarmed', 'Armed', ArmState::Armed],
         '401' => [Category::Arm, 'Disarmed', 'Armed', ArmState::Armed],
         '402' => [Category::Arm, 'Area disarmed', 'Area armed', ArmState::Armed],
@@ -395,6 +402,32 @@ class EventClassifier
     ];
 
     /**
+     * SIA-DCS: Gegenstücke, die sich nicht aus dem Aufbau der Tabelle ergeben.
+     * Scharf und Unscharf sind eigene Codes ohne Rückstellung; als Gegenstück gilt der Code der gleichen Art
+     * (z. B. automatisch scharf => automatisch unscharf). `OR` (unscharf nach Alarm) hat kein Gegenstück.
+     */
+    public const SiaCounterparts = [
+        'SM' => 'XC',
+        // Scharf => Unscharf
+        'CL' => 'OP',
+        'CA' => 'OA',
+        'CF' => 'OP',
+        'CG' => 'OG',
+        'CP' => 'OA',
+        'CQ' => 'OQ',
+        'CS' => 'OS',
+        'NL' => 'OP',
+        'NF' => 'OP',
+        'NM' => 'OP',
+        // Unscharf => Scharf
+        'OP' => 'CL',
+        'OA' => 'CA',
+        'OG' => 'CG',
+        'OQ' => 'CQ',
+        'OS' => 'CS'
+    ];
+
+    /**
      * Liefert die Wirkung eines Ereignisses oder null, wenn der Code nicht in der Tabelle steht.
      */
     public static function classify(Event $Event): ?Classification
@@ -407,6 +440,38 @@ class EventClassifier
             return null;
         }
         return new Classification($Entry[0], $Entry[1], $Entry[2], $Entry[3] ?? 0);
+    }
+
+    /**
+     * Liefert zu einem SIA-DCS-Code den Code seiner Rückstellung (z. B. `BA` => `BR`, `BT` => `BJ`)
+     * bzw. bei Scharf und Unscharf das Gegenstück (z. B. `CL` => `OP`, `CP` => `OA`).
+     * In der Tabelle folgt die Rückstellung auf ihre Ereignisse: gleiche Wirkung und gleicher erster Buchstabe.
+     *
+     * @return string Code der Rückstellung oder leer, wenn der Code keine Rückstellung hat
+     */
+    public static function restoreCode(string $Code): string
+    {
+        if (isset(self::SiaCounterparts[$Code])) {
+            return self::SiaCounterparts[$Code];
+        }
+        if (!isset(self::SiaCodes[$Code]) || self::SiaCodes[$Code][2]) {
+            return '';
+        }
+        $Found = false;
+        foreach (self::SiaCodes as $Candidate => $Entry) {
+            $Candidate = (string) $Candidate;
+            if (!$Found) {
+                $Found = $Candidate === $Code;
+                continue;
+            }
+            if (($Entry[0] !== self::SiaCodes[$Code][0]) || ($Candidate[0] !== $Code[0])) {
+                return '';
+            }
+            if ($Entry[2]) {
+                return $Candidate;
+            }
+        }
+        return '';
     }
 
     /**

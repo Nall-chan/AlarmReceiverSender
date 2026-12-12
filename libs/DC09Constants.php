@@ -25,6 +25,8 @@ class GUID
     public const Configurator = '{5E0EA399-4F55-429F-811B-B85AD3A53F3F}';
     /** Modul Alarm Panel */
     public const AlarmPanel = '{30C6F8B8-1772-478A-BCB6-D7345D30EA3D}';
+    /** Modul DC09 Sender */
+    public const Sender = '{DC4672D7-CDF0-4579-AFED-A47F897A7831}';
     /** Datenfluss Receiver → Kinder (ausgewertete Meldung) */
     public const ToChildren = '{3D06594D-EAE0-41A3-AA8E-C3E02A701743}';
     /** Datenfluss Kinder → Receiver (Anfragen) */

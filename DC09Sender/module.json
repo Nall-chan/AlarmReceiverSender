@@ -1,0 +1,12 @@
+{
+    "id": "{DC4672D7-CDF0-4579-AFED-A47F897A7831}",
+    "name": "DC09 Sender",
+    "type": 3,
+    "vendor": "SIA",
+    "aliases": [],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "DC09",
+    "url": "https://github.com/Nall-chan/SIADC09"
+}

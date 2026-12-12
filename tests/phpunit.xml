@@ -7,6 +7,7 @@
             <file>ReceiverTest.php</file>
             <file>AlarmPanelTest.php</file>
             <file>ConfiguratorTest.php</file>
+            <file>SenderTest.php</file>
         </testsuite>
     </testsuites>
     <php>
