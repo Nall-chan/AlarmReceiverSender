@@ -224,6 +224,28 @@
                     "type": "RowLayout",
                     "items": [
                         {
+                            "type": "NumberSpinner",
+                            "name": "TestInterval",
+                            "caption": "Cyclic test message every",
+                            "suffix": "minutes",
+                            "minimum": 0,
+                            "maximum": 1440
+                        },
+                        {
+                            "type": "SelectTime",
+                            "name": "TestStart",
+                            "caption": "Start time"
+                        }
+                    ]
+                },
+                {
+                    "type": "Label",
+                    "caption": "Sends a test message at the start time and from then on at the set interval (SIA-DCS RP, Contact ID 602), at most every 24 hours (1440 minutes). The schedule starts anew every day at the start time. A test message is also sent after the settings have been changed and after Symcon has started. 0 switches the cyclic test message off."
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
                             "type": "ValidationTextBox",
                             "name": "ReceiverNumber",
                             "caption": "Receiver number",

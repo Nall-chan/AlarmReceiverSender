@@ -102,7 +102,7 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 **Version 0.02:**  
 
 **Neue Module**  
-- [DC09 Sender](DC09Sender/README.md): sendet Meldungen nach SIA DC-09 (SIA-DCS oder Contact ID, TCP oder UDP, optional AES) an einen Empfänger, per Aktion, per PHP-Befehl oder wenn eine Variable einen bestimmten Wert annimmt  
+- [DC09 Sender](DC09Sender/README.md): sendet Meldungen nach SIA DC-09 (SIA-DCS oder Contact ID, TCP oder UDP, optional AES) an einen Empfänger, per Aktion, per PHP-Befehl oder wenn eine Variable einen bestimmten Wert annimmt; auf Wunsch mit Lebenszeichen und zyklischer Testmeldung  
 
 **Geändertes Verhalten**  
 - [DC09 Alarmzentrale](DC09AlarmPanel/README.md): Die Texte der Contact-ID-Codes wurden mit einer Codeliste abgeglichen. Geänderte Texte: `121` „Bedrohungsalarm“, `159` „Temperatur zu niedrig“, `162` „Kohlenmonoxid-Alarm“  

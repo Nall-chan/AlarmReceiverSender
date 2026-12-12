@@ -350,6 +350,75 @@ class SenderTest extends TestCase
         $this->assertSame(1, $this->Value('QUEUE'));
     }
 
+    public function testCyclicTestMessage(): void
+    {
+        // Abgeschaltet (Standard): weder Timer noch Testmeldung nach dem Ändern der Einstellungen.
+        $this->Configure(['Retries' => 2]);
+        $this->assertCount(0, $this->Sent());
+        $this->assertSame(0, $this->TimerInterval('Test'));
+
+        // Eingeschaltet: Nach dem Ändern der Einstellungen geht eine Testmeldung raus, der Timer läuft zum nächsten Zeitpunkt.
+        $this->Configure(['TestInterval' => 60, 'TestStart' => '{"hour":3,"minute":0,"second":0}']);
+        $Frames = $this->Sent();
+        $this->assertCount(1, $Frames);
+        $Frames[0]->decode();
+        $this->assertSame('N/RP', $Frames[0]->Data);
+        $Interval = $this->TimerInterval('Test');
+        $this->assertGreaterThan(0, $Interval);
+        $this->assertLessThanOrEqual(3600 * 1000, $Interval);
+        // Der Timer sendet die nächste Testmeldung und stellt sich neu.
+        $this->Timer('Test');
+        $Frames = $this->Sent();
+        $this->assertCount(1, $Frames);
+        $Frames[0]->decode();
+        $this->assertSame('N/RP', $Frames[0]->Data);
+        $this->assertGreaterThan(0, $this->TimerInterval('Test'));
+
+        // Nach dem Start von Symcon meldet sich der Sender ebenfalls mit einer Testmeldung.
+        $this->Intf()->MessageSink(time(), 0, IPS_KERNELSTARTED, []);
+        $Frames = $this->Sent();
+        $this->assertCount(1, $Frames);
+        $Frames[0]->decode();
+        $this->assertSame('N/RP', $Frames[0]->Data);
+
+        // Contact ID sendet 602, mehr als 24 Stunden gibt es nicht.
+        $this->Configure(['Format' => 1, 'TestInterval' => 5000]);
+        $Frames = $this->Sent();
+        $this->assertCount(1, $Frames);
+        $Frames[0]->decode();
+        $this->assertSame('1602 00 000', $Frames[0]->Data);
+        $this->assertLessThanOrEqual(86400 * 1000 + 3600 * 1000, $this->TimerInterval('Test'));
+
+        // Wieder abgeschaltet
+        $this->Configure(['TestInterval' => 0]);
+        $this->assertCount(0, $this->Sent());
+        $this->Intf()->MessageSink(time(), 0, IPS_KERNELSTARTED, []);
+        $this->assertCount(0, $this->Sent());
+        $this->assertSame(0, $this->TimerInterval('Test'));
+    }
+
+    public function testNextTestDelay(): void
+    {
+        $Method = new ReflectionMethod(DC09Sender::class, 'NextTestDelay');
+        $At = fn (int $Hour, int $Minute, int $Second = 0): int => mktime($Hour, $Minute, $Second, 1, 15, 2026);
+        $Start = 3 * 3600; // 03:00 Uhr
+        // Alle 24 Stunden: täglich zur Startzeit
+        $this->assertSame(3600, $Method->invoke(null, 86400, $Start, $At(2, 0)));
+        $this->assertSame(86400, $Method->invoke(null, 86400, $Start, $At(3, 0)));
+        $this->assertSame(86400 - 3600, $Method->invoke(null, 86400, $Start, $At(4, 0)));
+        // Alle 6 Stunden ab 03:00 Uhr: 03, 09, 15, 21 Uhr
+        $this->assertSame(3600, $Method->invoke(null, 21600, $Start, $At(8, 0)));
+        $this->assertSame(21600, $Method->invoke(null, 21600, $Start, $At(9, 0)));
+        $this->assertSame(1, $Method->invoke(null, 21600, $Start, $At(20, 59, 59)));
+        // Vor der Startzeit zählt das Raster vom Vortag: 21 Uhr + 6 Stunden = 03 Uhr
+        $this->assertSame(7200, $Method->invoke(null, 21600, $Start, $At(1, 0)));
+        // Ein Abstand, der nicht in 24 Stunden aufgeht (7 Stunden): 03, 10, 17, 24 Uhr, dann wieder 03 Uhr
+        $this->assertSame(3600, $Method->invoke(null, 25200, $Start, $At(23, 0)));
+        $this->assertSame(3 * 3600 - 1800, $Method->invoke(null, 25200, $Start, $At(0, 30)));
+        // Kurzer Abstand in Minuten
+        $this->assertSame(300, $Method->invoke(null, 600, 0, $At(12, 5)));
+    }
+
     public function testTriggers(): void
     {
         $Variable = IPS_CreateVariable(VARIABLETYPE_BOOLEAN);
@@ -909,6 +978,15 @@ class SenderTest extends TestCase
     private function Timer(string $Ident): void
     {
         $this->Intf()->RequestAction($Ident, true);
+    }
+
+    /**
+     * Liefert das Intervall eines Timers des Senders in Millisekunden.
+     */
+    private function TimerInterval(string $Ident): int
+    {
+        $Method = new ReflectionMethod($this->Intf(), 'GetTimerInterval');
+        return (int) $Method->invoke($this->Intf(), $Ident);
     }
 
     /**

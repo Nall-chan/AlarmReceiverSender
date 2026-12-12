@@ -24,6 +24,7 @@ use SIADC09\ProtocolException;
  * DC09 Sender: sendet Meldungen nach ANSI/SIA DC-09 (SIA-DCS oder Contact ID) per TCP oder UDP an einen Empfänger.
  * Je Meldung wird eine eigene Verbindung aufgebaut, auf die Quittung gewartet und die Verbindung wieder geschlossen.
  * Bleibt die Quittung aus, wird die Meldung wiederholt.
+ * Auf Wunsch sendet die Instanz Lebenszeichen und eine zyklische Testmeldung.
  * Keine zertifizierte Alarmübertragung nach EN 50136.
  *
  * @author        Michael Tröger <nall4chan@gmail.com>
@@ -68,6 +69,8 @@ class DC09Sender extends IPSModuleStrict
     private const PropertyRetries = 'Retries';
     private const PropertySupervisionInterval = 'SupervisionInterval';
     private const PropertyTriggers = 'Triggers';
+    private const PropertyTestInterval = 'TestInterval';
+    private const PropertyTestStart = 'TestStart';
     /** Spalten der Liste der Auslöser */
     private const ColumnVariable = 'VariableID';
     private const ColumnValue = 'Value';
@@ -94,6 +97,7 @@ class DC09Sender extends IPSModuleStrict
     /** Timer */
     private const TimerTransmit = 'Transmit';
     private const TimerSupervision = 'Supervision';
+    private const TimerTest = 'Test';
     /** Status */
     private const StatusInvalidConfig = IS_EBASE + 1;
     private const StatusInvalidTrigger = IS_EBASE + 2;
@@ -109,6 +113,11 @@ class DC09Sender extends IPSModuleStrict
     /** Codes der Testmeldung (manuell ausgelöst) */
     private const TestCodeSia = 'RX';
     private const TestCodeCid = '1601';
+    /** Codes der zyklischen Testmeldung (selbsttätig gesendet) */
+    private const CyclicTestCodeSia = 'RP';
+    private const CyclicTestCodeCid = '1602';
+    /** Größter Abstand der zyklischen Testmeldung in Minuten (24 Stunden) */
+    private const MaxTestInterval = 1440;
 
     /**
      * Nur für Unit-Tests: ersetzt die Netzwerkverbindung.
@@ -138,8 +147,11 @@ class DC09Sender extends IPSModuleStrict
         $this->RegisterPropertyInteger(self::PropertyRetries, 3);
         $this->RegisterPropertyInteger(self::PropertySupervisionInterval, 0);
         $this->RegisterPropertyString(self::PropertyTriggers, '[]');
+        $this->RegisterPropertyInteger(self::PropertyTestInterval, 0);
+        $this->RegisterPropertyString(self::PropertyTestStart, '{"hour":0,"minute":0,"second":0}');
         $this->RegisterTimer(self::TimerTransmit, 0, 'IPS_RequestAction($_IPS["TARGET"], "' . self::TimerTransmit . '", true);');
         $this->RegisterTimer(self::TimerSupervision, 0, 'IPS_RequestAction($_IPS["TARGET"], "' . self::TimerSupervision . '", true);');
+        $this->RegisterTimer(self::TimerTest, 0, 'IPS_RequestAction($_IPS["TARGET"], "' . self::TimerTest . '", true);');
         $this->Queue = [];
         $this->Sequence = 0;
         $this->TimeOffset = 0;
@@ -155,6 +167,8 @@ class DC09Sender extends IPSModuleStrict
     {
         $this->SetTimerInterval(self::TimerTransmit, 0);
         $this->SetTimerInterval(self::TimerSupervision, 0);
+        $this->SetTimerInterval(self::TimerTest, 0);
+        $this->RegisterMessage(0, IPS_KERNELSTARTED);
         // Wartende Meldungen gehören zur alten Konfiguration und werden verworfen.
         $this->Queue = [];
         $this->Sequence = 0;
@@ -196,6 +210,11 @@ class DC09Sender extends IPSModuleStrict
         $this->GetTriggers($Settings[self::PropertyFormat], $Valid);
         $this->SetStatus($Valid ? IS_ACTIVE : self::StatusInvalidTrigger);
         $this->SetTimerInterval(self::TimerSupervision, $Settings[self::PropertySupervisionInterval] * 1000);
+        if ($this->StartTestTimer() && (IPS_GetKernelRunlevel() == KR_READY)) {
+            // Wie ein Übertragungsgerät: Nach dem Ändern der Einstellungen meldet sich der Sender mit einer Testmeldung.
+            // Beim Start von Symcon folgt sie mit IPS_KERNELSTARTED (siehe MessageSink), vorher kann nicht gesendet werden.
+            $this->SendCyclicTest($Settings[self::PropertyFormat]);
+        }
     }
 
     /**
@@ -209,6 +228,14 @@ class DC09Sender extends IPSModuleStrict
      */
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
+        if ($Message == IPS_KERNELSTARTED) {
+            // Symcon ist gestartet, die Instanz ist betriebsbereit: mit einer Testmeldung melden.
+            $Settings = $this->GetSettings();
+            if (($Settings !== null) && $this->StartTestTimer()) {
+                $this->SendCyclicTest($Settings[self::PropertyFormat]);
+            }
+            return;
+        }
         // $Data: [0] neuer Wert, [1] Wert hat sich geändert, [2] alter Wert
         if (($Message == VM_UPDATE) && ($Data[1] ?? false)) {
             $this->HandleTrigger($SenderID, $Data[0], $Data[2] ?? null);
@@ -254,6 +281,12 @@ class DC09Sender extends IPSModuleStrict
             case self::ActionTriggerVariable:
                 // Die Wertauswahl im Dialog eines Auslösers richtet sich nach der gewählten Variable.
                 $this->UpdateFormField(self::ColumnValue, 'variableID', (int) $Value);
+                return;
+            case self::TimerTest:
+                $Settings = $this->GetSettings();
+                if (($Settings !== null) && $this->StartTestTimer()) {
+                    $this->SendCyclicTest($Settings[self::PropertyFormat]);
+                }
                 return;
             case self::ActionFormatChanged:
                 // Die gespeicherten Auslöser tragen Codes des gespeicherten Formats.
@@ -438,6 +471,65 @@ class DC09Sender extends IPSModuleStrict
             '$Form[3][\'items\'][1][\'options\'] = array_merge([[\'caption\' => ' . var_export($this->Translate('None'), true) . ', \'value\' => \'\']], $Options);',
             'return $Form;'
         ]);
+    }
+
+    /**
+     * Stellt die zyklische Testmeldung in die Warteschlange (SIA-DCS `RP`, Contact ID `602`).
+     */
+    private function SendCyclicTest(int $Format): void
+    {
+        $ExtendedData = [];
+        $Error = '';
+        $Cid = $Format === self::FormatAdmCid;
+        $Data = self::BuildData($Format, $Cid ? self::CyclicTestCodeCid : self::CyclicTestCodeSia, 0, 0, '', $ExtendedData, $Error);
+        if ($Data !== null) {
+            $this->Enqueue($Cid ? MessageType::AdmCid : MessageType::SiaDcs, $Data, $ExtendedData);
+        }
+    }
+
+    /**
+     * Stellt den Timer auf die nächste zyklische Testmeldung.
+     *
+     * @return bool false, wenn die zyklische Testmeldung abgeschaltet ist
+     */
+    private function StartTestTimer(): bool
+    {
+        $Interval = min(self::MaxTestInterval, max(0, $this->ReadPropertyInteger(self::PropertyTestInterval)));
+        if ($Interval === 0) {
+            $this->SetTimerInterval(self::TimerTest, 0);
+            return false;
+        }
+        $Start = json_decode($this->ReadPropertyString(self::PropertyTestStart), true);
+        $StartSeconds = is_array($Start) ? ((int) ($Start['hour'] ?? 0) * 3600 + (int) ($Start['minute'] ?? 0) * 60 + (int) ($Start['second'] ?? 0)) : 0;
+        $this->SetTimerInterval(self::TimerTest, self::NextTestDelay($Interval * 60, $StartSeconds, time()) * 1000);
+        return true;
+    }
+
+    /**
+     * Liefert die Sekunden bis zur nächsten zyklischen Testmeldung.
+     * Das Raster beginnt jeden Tag zur Startzeit neu: Startzeit, Startzeit + Abstand, Startzeit + 2 × Abstand …
+     *
+     * @param int $Interval     Abstand in Sekunden (größer 0)
+     * @param int $StartSeconds Startzeit als Sekunden seit Mitternacht (Ortszeit)
+     * @param int $Now          aktueller Zeitpunkt (Unix-Zeit)
+     */
+    private static function NextTestDelay(int $Interval, int $StartSeconds, int $Now): int
+    {
+        $StartSeconds = max(0, min(86399, $StartSeconds));
+        $Hour = intdiv($StartSeconds, 3600);
+        $Minute = intdiv($StartSeconds % 3600, 60);
+        $Second = $StartSeconds % 60;
+        // Letzte Startzeit, die nicht in der Zukunft liegt (heute oder gestern), und die darauf folgende.
+        // mktime rechnet in Ortszeit, die Umstellung der Sommerzeit ist damit berücksichtigt.
+        $Anchor = mktime($Hour, $Minute, $Second, (int) date('n', $Now), (int) date('j', $Now), (int) date('Y', $Now));
+        $Offset = 0;
+        if ($Anchor > $Now) {
+            $Offset = -1;
+            $Anchor = mktime($Hour, $Minute, $Second, (int) date('n', $Now), (int) date('j', $Now) - 1, (int) date('Y', $Now));
+        }
+        $NextAnchor = mktime($Hour, $Minute, $Second, (int) date('n', $Now), (int) date('j', $Now) + $Offset + 1, (int) date('Y', $Now));
+        $Next = $Anchor + (intdiv($Now - $Anchor, $Interval) + 1) * $Interval;
+        return max(1, min($Next, $NextAnchor) - $Now);
     }
 
     /**

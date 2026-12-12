@@ -15,6 +15,7 @@ Sendet Meldungen nach SIA DC-09 (SIA-DCS oder Contact ID) aus Symcon an einen Em
 - [2. Voraussetzungen](#2-voraussetzungen)
 - [3. Software-Installation](#3-software-installation)
 - [4. Einrichten der Instanzen in IP-Symcon](#4-einrichten-der-instanzen-in-ip-symcon)
+  - [Lebenszeichen und zyklische Testmeldung](#lebenszeichen-und-zyklische-testmeldung)
   - [Auslöser](#auslöser)
 - [5. Statusvariablen](#5-statusvariablen)
 - [6. Visualisierung](#6-visualisierung)
@@ -33,11 +34,11 @@ Sendet Meldungen nach SIA DC-09 (SIA-DCS oder Contact ID) aus Symcon an einen Em
 - Baut für jede Meldung eine eigene Verbindung auf und schließt sie nach der Quittung wieder. Es bleibt keine Verbindung zum Empfänger stehen.
 - Wartet auf die Quittung des Empfängers und wiederholt die Meldung, wenn sie ausbleibt. Meldungen werden nacheinander gesendet, die nächste erst nach der Quittung der vorherigen.
 - Übernimmt die Uhrzeit des Empfängers, wenn dieser eine Meldung wegen des Zeitstempels ablehnt.
-- Sendet auf Wunsch regelmäßig ein Lebenszeichen.
+- Sendet auf Wunsch regelmäßig ein Lebenszeichen und eine zyklische Testmeldung.
 - Sendet Meldungen per Aktion, per PHP-Befehl oder selbsttätig, wenn eine Variable aus der Liste der Auslöser einen bestimmten Wert annimmt oder verlässt.
 
 > [!WARNING]
-> Dieses Modul ist keine zertifizierte Alarmübertragung nach EN 50136 und ersetzt keine Aufschaltung auf eine Notruf- und Serviceleitstelle. Nicht einsetzen, wo eine zertifizierte Übertragung verlangt wird (z. B. von der Versicherung).
+> **Dieses Modul ist keine zertifizierte Alarmübertragung nach EN 50136 und ersetzt keine Aufschaltung auf eine Notruf- und Serviceleitstelle. Nicht einsetzen, wo eine zertifizierte Übertragung verlangt wird (z. B. von der Versicherung).**
 
 > [!NOTE]
 > Wartende Meldungen liegen nur im Arbeitsspeicher. Ein Neustart von Symcon oder das Übernehmen geänderter Einstellungen verwirft sie. Es warten höchstens 100 Meldungen; kommt eine weitere dazu, wird die älteste verworfen.
@@ -73,6 +74,8 @@ __Konfigurationsseite__:
 | Wiederholungen | `Retries` | integer | `3` | Anzahl der Wiederholungen ohne Quittung (0 bis 10), bevor die Übertragung als gestört gilt |
 | Lebenszeichen alle | `SupervisionInterval` | integer | `0` | Abstand der Lebenszeichen in Sekunden, `0` = keine |
 | Auslöser | `Triggers` | string | `[]` | Liste der Variablen und Werte, die eine Meldung senden (JSON), siehe [Auslöser](#auslöser) |
+| Zyklische Testmeldung alle | `TestInterval` | integer | `0` | Experteneinstellung: Abstand der zyklischen Testmeldung in Minuten (0 bis 1440, also höchstens 24 Stunden), `0` = keine |
+| Startzeit | `TestStart` | string | `{"hour":0,"minute":0,"second":0}` | Experteneinstellung: Uhrzeit, ab der der Abstand der zyklischen Testmeldung zählt (JSON mit `hour`, `minute`, `second`) |
 | Nummer des Empfängers | `ReceiverNumber` | string | | Experteneinstellung: bis zu 6 Hex-Zeichen, leer = wird weggelassen |
 | Nummer der Linie | `LinePrefix` | string | `0` | Experteneinstellung: 1 bis 6 Hex-Zeichen |
 
@@ -90,6 +93,17 @@ IPS_ApplyChanges(12345);
 Der Schlüssel muss derselbe sein wie beim Empfänger. Empfänger, die den Schlüssel als Text mit 16, 24 oder 32 Zeichen abfragen, brauchen hier die Hex-Werte dieser Zeichen.
 
 Bleibt die Quittung aus, wird die Meldung unverändert wiederholt. Nach der letzten Wiederholung steht die Variable „Übertragung“ auf „Gestört“, im Meldungsfenster erscheint ein Fehler, und die Meldung wird nach einer Pause von 60 Sekunden erneut gesendet. Das wiederholt sich, bis der Empfänger quittiert. Weist der Empfänger eine Meldung als unverständlich ab (Antwort `DUH`), wird sie verworfen und im Meldungsfenster als Fehler gemeldet.
+
+### Lebenszeichen und zyklische Testmeldung
+
+Beides zeigt dem Empfänger, dass der Sender noch arbeitet, auf verschiedene Weise:
+
+- Das **Lebenszeichen** ist ein leerer Rahmen ohne Ereignis (Typ `NULL`). Ein Empfänger überwacht damit die Verbindung, zeigt aber keine Meldung an. Es wird übersprungen, solange eine Meldung wartet.
+- Die **zyklische Testmeldung** ist ein Ereignis (SIA-DCS `RP`, Contact ID `602`) und erscheint beim Empfänger als Meldung.
+
+Die zyklische Testmeldung wird zur Startzeit und von da an im eingestellten Abstand gesendet, z. B. mit Startzeit 03:00 Uhr und 360 Minuten um 03:00, 09:00, 15:00 und 21:00 Uhr, mit 1440 Minuten täglich um 03:00 Uhr. Das Raster beginnt jeden Tag zur Startzeit neu. Nach dem Ändern der Einstellungen der Instanz und nach dem Start von Symcon wird zusätzlich sofort eine Testmeldung gesendet.
+
+Die von Hand ausgelöste Testmeldung (Button, Aktion, `DC09_SendTestMessage`) hat einen anderen Code (SIA-DCS `RX`, Contact ID `601`).
 
 ### Auslöser
 
