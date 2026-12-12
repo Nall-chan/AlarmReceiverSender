@@ -1,0 +1,16 @@
+{
+    "id": "{5E0EA399-4F55-429F-811B-B85AD3A53F3F}",
+    "name": "DC09 Configurator",
+    "type": 4,
+    "vendor": "SIA",
+    "aliases": [],
+    "parentRequirements": [
+        "{834D903F-8E61-405B-A560-63442588F3B4}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{3D06594D-EAE0-41A3-AA8E-C3E02A701743}"
+    ],
+    "prefix": "DC09",
+    "url": "https://github.com/Nall-chan/SIADC09"
+}

@@ -1,0 +1,21 @@
+{
+    "translations": {
+        "de": {
+            "DC09 Configurator": "DC09 Konfigurator",
+            "Accounts": "Konten",
+            "Account": "Konto",
+            "Name": "Name",
+            "In account list": "In Kontenliste",
+            "Format": "Format",
+            "Encrypted": "Verschlüsselt",
+            "IP address": "IP-Adresse",
+            "Last seen": "Zuletzt gesehen",
+            "Listed are the accounts of the receiver's account list and all accounts that have sent a message since the last change of the receiver. Instances can only be created for accounts of the account list.": "Aufgeführt sind die Konten aus der Kontenliste des Empfängers und alle Konten, die seit der letzten Änderung des Empfängers eine Meldung gesendet haben. Instanzen lassen sich nur für Konten aus der Kontenliste anlegen.",
+            "Alarm panel %s": "Alarmzentrale %s",
+            "Yes": "Ja",
+            "No": "Nein",
+            "(no account)": "(kein Konto)",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:"
+        }
+    }
+}

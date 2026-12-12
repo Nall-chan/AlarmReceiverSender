@@ -1,0 +1,12 @@
+{
+    "id": "{82A4C405-8535-44DA-B812-DE38F2FED842}",
+    "author": "Test",
+    "name": "SIA DC-09 Test Modules",
+    "url": "",
+    "compatibility": {
+        "version": "8.1"
+    },
+    "version": "1.0",
+    "build": 1,
+    "date": 0
+}

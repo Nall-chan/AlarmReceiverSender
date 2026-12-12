@@ -1,0 +1,24 @@
+{
+    "translations": {
+        "de": {
+            "Download diagnostic data": "Diagnosedaten herunterladen",
+            "The diagnostic data contains the last 50 received frames (encrypted and decrypted), the IP addresses of the alarm panels and the account list without the keys. Keys are never included.": "Die Diagnosedaten enthalten die letzten 50 empfangenen Rahmen (verschlüsselt und entschlüsselt), die IP-Adressen der Alarmzentralen und die Kontenliste ohne die Schlüssel. Schlüssel sind nie enthalten.",
+            "DC09 Receiver": "DC09 Empfänger",
+            "Receives messages of alarm panels according to SIA DC-09 via the parent server socket (TCP) or UDP socket and distributes them to the Alarm Panel instances.": "Empfängt Meldungen von Alarmzentralen nach SIA DC-09 über den übergeordneten Server Socket (TCP) oder UDP Socket und verteilt sie an die Instanzen der Alarmzentralen.",
+            "Response to messages of unknown accounts": "Antwort auf Meldungen unbekannter Konten",
+            "Reject (DUH)": "Abweisen (DUH)",
+            "Do not answer": "Nicht antworten",
+            "Accounts": "Konten",
+            "Account": "Konto",
+            "AES key (hexadecimal)": "AES-Schlüssel (hexadezimal)",
+            "Past (s)": "Vergangenheit (s)",
+            "Future (s)": "Zukunft (s)",
+            "The account has 3 to 16 hexadecimal characters. The key has 32, 48 or 64 hexadecimal characters (AES-128, AES-192 or AES-256), leave it empty for accounts without encryption.": "Das Konto hat 3 bis 16 Hex-Zeichen. Der Schlüssel hat 32, 48 oder 64 Hex-Zeichen (AES-128, AES-192 oder AES-256), für Konten ohne Verschlüsselung bleibt er leer.",
+            "Messages with a timestamp outside the time window are rejected (NAK). The alarm panel then adjusts its clock and repeats the message.": "Meldungen mit einem Zeitstempel außerhalb des Zeitfensters werden abgelehnt (NAK). Die Alarmzentrale stellt daraufhin ihre Uhr und wiederholt die Meldung.",
+            "The account list contains invalid or duplicate entries.": "Die Kontenliste enthält ungültige oder doppelte Einträge.",
+            "Account %s: The message could not be decrypted. Check the key.": "Konto %s: Die Meldung konnte nicht entschlüsselt werden. Schlüssel prüfen.",
+            "Invalid Ident: %s": "Ungültiger Ident: %s",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:"
+        }
+    }
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd">
+    <testsuites>
+        <testsuite name="SIADC09">
+            <file>LibraryTest.php</file>
+            <file>ProtocolTest.php</file>
+            <file>ReceiverTest.php</file>
+            <file>AlarmPanelTest.php</file>
+            <file>ConfiguratorTest.php</file>
+        </testsuite>
+    </testsuites>
+    <php>
+        <const name="PHPUNIT_TESTSUITE" value="true"/>
+    </php>
+</phpunit>

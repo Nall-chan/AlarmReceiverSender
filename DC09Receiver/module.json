@@ -1,0 +1,20 @@
+{
+    "id": "{73F91B7E-600E-42F5-9660-A164A93CFB85}",
+    "name": "DC09 Receiver",
+    "type": 2,
+    "vendor": "SIA",
+    "aliases": [],
+    "parentRequirements": [
+        "{C8792760-65CF-4C53-B5C7-A30FCC84FEFE}"
+    ],
+    "childRequirements": [
+        "{3D06594D-EAE0-41A3-AA8E-C3E02A701743}"
+    ],
+    "implemented": [
+        "{9082C662-7864-D5CA-863F-53999200D897}",
+        "{7A1272A4-CBDB-46EF-BFC6-DCF4A53D2FC7}",
+        "{834D903F-8E61-405B-A560-63442588F3B4}"
+    ],
+    "prefix": "DC09",
+    "url": "https://github.com/Nall-chan/SIADC09"
+}

@@ -1,0 +1,15 @@
+{
+    "id": "{1B7B5931-353F-49DF-ADEE-40FAFA62F091}",
+    "name": "TestChild",
+    "type": 3,
+    "vendor": "",
+    "aliases": [],
+    "parentRequirements": [
+        "{834D903F-8E61-405B-A560-63442588F3B4}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{3D06594D-EAE0-41A3-AA8E-C3E02A701743}"
+    ],
+    "prefix": "TDC09CHILD"
+}

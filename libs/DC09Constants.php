@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Konstanten der Module der Library SIA DC-09.
+ *
+ * @author        Michael Tröger <nall4chan@gmail.com>
+ * @copyright     2026 Michael Tröger
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
+ *
+ * @version       0.01
+ */
+
+namespace SIADC09;
+
+/**
+ * GUIDs der Module und des Datenflusses.
+ */
+class GUID
+{
+    /** Modul DC09 Receiver */
+    public const Receiver = '{73F91B7E-600E-42F5-9660-A164A93CFB85}';
+    /** Modul DC09 Configurator */
+    public const Configurator = '{5E0EA399-4F55-429F-811B-B85AD3A53F3F}';
+    /** Modul Alarm Panel */
+    public const AlarmPanel = '{30C6F8B8-1772-478A-BCB6-D7345D30EA3D}';
+    /** Datenfluss Receiver → Kinder (ausgewertete Meldung) */
+    public const ToChildren = '{3D06594D-EAE0-41A3-AA8E-C3E02A701743}';
+    /** Datenfluss Kinder → Receiver (Anfragen) */
+    public const ToReceiver = '{834D903F-8E61-405B-A560-63442588F3B4}';
+    /** Server Socket */
+    public const ServerSocket = '{8062CF2B-600E-41D6-AD4B-1BA66C32D6ED}';
+    /** UDP Socket */
+    public const UDPSocket = '{82347F20-F541-41E1-AC5B-A636FD3AE2D8}';
+    /** Datenfluss UDP Socket → Kind (Erweitert UDP) */
+    public const UDPReceive = '{9082C662-7864-D5CA-863F-53999200D897}';
+    /** Datenfluss Server Socket → Kind (Erweitert Socket) */
+    public const SocketReceive = '{7A1272A4-CBDB-46EF-BFC6-DCF4A53D2FC7}';
+    /** Datenfluss Kind → Server Socket oder UDP Socket (Erweitert Socket) */
+    public const SocketSend = '{C8792760-65CF-4C53-B5C7-A30FCC84FEFE}';
+}
+
+/**
+ * Felder der Meldung im Datenfluss zu den Kindern.
+ */
+class Field
+{
+    /** Kontonummer (Großbuchstaben) */
+    public const Account = 'Account';
+    /** Typ der Meldung, siehe MessageType (SIA-DCS, ADM-CID oder NULL) */
+    public const Type = 'Type';
+    /** Sequenznummer (vier Ziffern) */
+    public const Sequence = 'Sequence';
+    /** Nummer des Empfängers aus der Meldung, leer wenn nicht enthalten */
+    public const Receiver = 'Receiver';
+    /** Nummer der Linie aus der Meldung */
+    public const Line = 'Line';
+    /** Die Meldung war verschlüsselt */
+    public const Encrypted = 'Encrypted';
+    /** Zeitstempel der Zentrale (Unix-Zeit), 0 wenn nicht enthalten */
+    public const Timestamp = 'Timestamp';
+    /** Zeit des Empfangs (Unix-Zeit) */
+    public const Received = 'Received';
+    /** Nutzlast ohne Kontonummer */
+    public const Data = 'Data';
+    /** Zusatzdaten als Liste aus ['Id' => …, 'Value' => …] */
+    public const ExtendedData = 'ExtendedData';
+    /** Ereignisse als Liste, Schlüssel wie die Eigenschaften von Event */
+    public const Events = 'Events';
+    /** Adresse des Absenders */
+    public const ClientIP = 'ClientIP';
+}
+
+/**
+ * Funktionen der Anfragen an den Receiver.
+ */
+class ReceiverFunction
+{
+    /** Liste der eingerichteten und der gesehenen Konten */
+    public const GetAccounts = 'GetAccounts';
+}
+
+/**
+ * Antwort des Receivers auf Meldungen unbekannter Konten.
+ */
+class UnknownAccount
+{
+    /** Mit DUH antworten */
+    public const Duh = 0;
+    /** Nicht antworten */
+    public const Ignore = 1;
+}
+
+/**
+ * Grenzen des Receivers.
+ */
+class Limits
+{
+    /** Höchstzahl gemerkter Konten für den Konfigurator */
+    public const MaxSeenAccounts = 100;
+}
