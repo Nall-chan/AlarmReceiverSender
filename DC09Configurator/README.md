@@ -30,7 +30,7 @@ Listet die Konten eines DC09 Empfängers und legt die Instanzen der Alarmzentral
 
 - Listet alle Konten aus der Kontenliste des [DC09 Empfängers](../DC09Receiver/README.md).
 - Listet zusätzlich alle Konten, die seit der letzten Änderung des Empfängers eine Meldung gesendet haben, mit Format (SIA-DCS oder ADM-CID), Verschlüsselung, IP-Adresse und Zeitpunkt der letzten Meldung. So lässt sich die Kontonummer einer neuen Alarmzentrale ablesen.
-- Legt für Konten aus der Kontenliste Instanzen [DC09 Alarmzentrale](../DC09AlarmPanel/README.md) an.
+- Legt für Konten aus der Kontenliste Instanzen [Alarmzentrale](../AlarmPanel/README.md) an.
 
 ## 2. Voraussetzungen
 
@@ -39,7 +39,7 @@ Listet die Konten eines DC09 Empfängers und legt die Instanzen der Alarmzentral
 
 ## 3. Software-Installation
 
-Dieses Modul ist Bestandteil der [SIA DC-09 Library](../README.md#3-software-installation).
+Dieses Modul ist Bestandteil der [Library Alarm Receiver & Sender (SIA DC-09 / VdS 2465)](../README.md#3-software-installation).
 
 ## 4. Einrichten der Instanzen in IP-Symcon
 

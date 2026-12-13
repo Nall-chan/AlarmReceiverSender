@@ -5,7 +5,7 @@
 [![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](#2-spenden)
 [![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](#2-spenden)  
 
-# DC09 Alarmzentrale <!-- omit in toc -->
+# Alarmzentrale <!-- omit in toc -->
 
 Zustand einer Alarmzentrale (eines Kontos) aus den Meldungen nach SIA DC-09: Bereiche, Alarm, Sabotage, Störung, Zonen und letzte Meldung.
 
@@ -47,14 +47,14 @@ Zustand einer Alarmzentrale (eines Kontos) aus den Meldungen nach SIA DC-09: Ber
 
 ## 3. Software-Installation
 
-Dieses Modul ist Bestandteil der [SIA DC-09 Library](../README.md#3-software-installation).
+Dieses Modul ist Bestandteil der [Library Alarm Receiver & Sender (SIA DC-09 / VdS 2465)](../README.md#3-software-installation).
 
 ## 4. Einrichten der Instanzen in IP-Symcon
 
 > [!TIP]
 > Die Instanz am besten über den [DC09 Konfigurator](../DC09Configurator/README.md) anlegen.
 
-Unter „Instanz hinzufügen“ ist das Modul „DC09 Alarm Panel“ unter dem Hersteller „SIA“ oder über den Schnellfilter zu finden. Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen).
+Unter „Instanz hinzufügen“ ist das Modul „Alarm Panel“ unter dem Hersteller „SIA“ oder über den Schnellfilter zu finden. Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen).
 
 ![Konfiguration](imgs/config.png)
 
@@ -198,7 +198,7 @@ Die Symbole der Variablen sind Font-Awesome-Symbole. Das WebFront zeigt sie nich
 ## 7. PHP-Befehlsreferenz
 
 ```php
-string DC09_GetDiagnostics(int $InstanzID);
+string ALARMPANEL_GetDiagnostics(int $InstanzID);
 ```
 
 Liefert die Diagnosedaten der Instanz (siehe [Diagnosedaten](#diagnosedaten)) als Data-URL (`data:application/json;base64,…`).  

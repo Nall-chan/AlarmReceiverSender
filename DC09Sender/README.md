@@ -50,7 +50,7 @@ Sendet Meldungen nach SIA DC-09 (SIA-DCS oder Contact ID) aus Symcon an einen Em
 
 ## 3. Software-Installation
 
-Dieses Modul ist Bestandteil der [SIA DC-09 Library](../README.md#3-software-installation).
+Dieses Modul ist Bestandteil der [Library Alarm Receiver & Sender (SIA DC-09 / VdS 2465)](../README.md#3-software-installation).
 
 ## 4. Einrichten der Instanzen in IP-Symcon
 

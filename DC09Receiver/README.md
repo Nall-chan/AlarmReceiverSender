@@ -32,7 +32,7 @@ Empfängt die Meldungen der Alarmzentralen nach SIA DC-09, quittiert sie und ver
 - Prüft Prüfsumme, Konto und bei Meldungen mit Zeitstempel die Uhrzeit.
 - Entschlüsselt AES-verschlüsselte Meldungen mit dem Schlüssel des Kontos (AES-128, AES-192 oder AES-256) und verschlüsselt die Antwort.
 - Quittiert angenommene Meldungen sofort (`ACK`), weist unbekannte Konten ab (`DUH`) und fordert bei falscher Uhrzeit eine Wiederholung an (`NAK` mit der aktuellen Zeit).
-- Verteilt die Meldungen an die Instanzen [DC09 Alarmzentrale](../DC09AlarmPanel/README.md) mit dem passenden Konto.
+- Verteilt die Meldungen an die Instanzen [Alarmzentrale](../AlarmPanel/README.md) mit dem passenden Konto.
 
 > [!NOTE]
 > Der Empfang über einen UDP Socket ist noch nicht mit einer Alarmzentrale getestet.
@@ -44,7 +44,7 @@ Empfängt die Meldungen der Alarmzentralen nach SIA DC-09, quittiert sie und ver
 
 ## 3. Software-Installation
 
-Dieses Modul ist Bestandteil der [SIA DC-09 Library](../README.md#3-software-installation).
+Dieses Modul ist Bestandteil der [Library Alarm Receiver & Sender (SIA DC-09 / VdS 2465)](../README.md#3-software-installation).
 
 ## 4. Einrichten der Instanzen in IP-Symcon
 

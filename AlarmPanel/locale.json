@@ -3,7 +3,7 @@
         "de": {
             "Download diagnostic data": "Diagnosedaten herunterladen",
             "The diagnostic data contains the configuration, the values of the status variables and the last 50 messages of the alarm panel with their evaluation.": "Die Diagnosedaten enthalten die Konfiguration, die Werte der Statusvariablen und die letzten 50 Meldungen der Alarmzentrale mit ihrer Auswertung.",
-            "DC09 Alarm Panel": "DC09 Alarmzentrale",
+            "Alarm Panel": "Alarmzentrale",
             "Account": "Konto",
             "Report connection as lost after": "Verbindung als gestört melden nach",
             "minutes": "Minuten",

@@ -499,7 +499,7 @@ class AlarmPanelTest extends TestCase
 
     public function testFormAndLocale(): void
     {
-        $Folder = __DIR__ . '/../DC09AlarmPanel';
+        $Folder = __DIR__ . '/../AlarmPanel';
         $Form = json_decode(file_get_contents($Folder . '/form.json'), true);
         $Locale = json_decode(file_get_contents($Folder . '/locale.json'), true)['translations']['de'];
         $Module = json_decode(file_get_contents($Folder . '/module.json'), true);
@@ -549,7 +549,7 @@ class AlarmPanelTest extends TestCase
         $this->Sia('Nri1/CL000');
         $this->Receive(FrameBuilder::event(MessageType::AdmCid, ++$this->Sequence, '1111', '1130 01 007', '', '', '0', time(), [['Id' => 'Z', 'Value' => "Typ 1234 V1.00;;;;K\xFCche"]]));
         $this->Receive(FrameBuilder::event(MessageType::Supervision, ++$this->Sequence, '1111', '', '', '', '0', time()));
-        $Url = DC09_GetDiagnostics($this->Panel);
+        $Url = ALARMPANEL_GetDiagnostics($this->Panel);
         $this->assertStringStartsWith('data:application/json;base64,', $Url);
         $Data = json_decode(base64_decode(substr($Url, strlen('data:application/json;base64,')), true), true);
         $this->assertIsArray($Data);
@@ -577,18 +577,18 @@ class AlarmPanelTest extends TestCase
             $this->Cid('1130 01 007');
         }
         $this->Configure(['SupervisionTimeout' => 5]);
-        $Data = json_decode(base64_decode(substr(DC09_GetDiagnostics($this->Panel), strlen('data:application/json;base64,'))), true);
+        $Data = json_decode(base64_decode(substr(ALARMPANEL_GetDiagnostics($this->Panel), strlen('data:application/json;base64,'))), true);
         $this->assertCount(50, $Data['Messages']);
     }
 
     public function testDiagnosticsButton(): void
     {
-        $Form = json_decode(file_get_contents(__DIR__ . '/../DC09AlarmPanel/form.json'), true);
+        $Form = json_decode(file_get_contents(__DIR__ . '/../AlarmPanel/form.json'), true);
         // Erstes Element ist das Testcenter, danach folgt der Button der Diagnosedaten.
         $this->assertSame('TestCenter', $Form['actions'][0]['type']);
         $Button = $Form['actions'][1];
         $this->assertSame('Button', $Button['type']);
-        $this->assertSame('echo DC09_GetDiagnostics($id);', $Button['onClick']);
+        $this->assertSame('echo ALARMPANEL_GetDiagnostics($id);', $Button['onClick']);
         $this->assertStringEndsWith('.json', $Button['download']);
     }
 

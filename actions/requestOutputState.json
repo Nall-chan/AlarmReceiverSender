@@ -24,7 +24,7 @@
         "    'options' => $Options",
         "]];"
     ],
-    "action": "if ($_IPS['NUMBER'] > 0) { DC09_RequestOutputState($_IPS['TARGET'], $_IPS['NUMBER']); } else { DC09_RequestOutputStates($_IPS['TARGET']); }",
+    "action": "if ($_IPS['NUMBER'] > 0) { ALARMPANEL_RequestOutputState($_IPS['TARGET'], $_IPS['NUMBER']); } else { ALARMPANEL_RequestOutputStates($_IPS['TARGET']); }",
     "restrictions": {
         "objectType": [
             1

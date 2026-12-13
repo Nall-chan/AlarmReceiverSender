@@ -344,7 +344,7 @@ class VdsSecurIpReceiverTest extends TestCase
         {
             ob_start();
             try {
-                $Done = DC09_SwitchOutput($this->Panel, $Number, $State);
+                $Done = ALARMPANEL_SwitchOutput($this->Panel, $Number, $State);
             } finally {
                 $Output = trim((string) ob_get_clean());
             }

@@ -227,8 +227,8 @@
         {
             "type": "Button",
             "caption": "Download diagnostic data",
-            "onClick": "echo DC09_GetDiagnostics($id);",
-            "download": "DC09_AlarmPanel_Diagnostics.json"
+            "onClick": "echo ALARMPANEL_GetDiagnostics($id);",
+            "download": "AlarmPanel_Diagnostics.json"
         },
         {
             "type": "Label",

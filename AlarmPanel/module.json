@@ -1,6 +1,6 @@
 {
     "id": "{30C6F8B8-1772-478A-BCB6-D7345D30EA3D}",
-    "name": "DC09 Alarm Panel",
+    "name": "Alarm Panel",
     "type": 3,
     "vendor": "SIA",
     "aliases": [],
@@ -11,6 +11,6 @@
     "implemented": [
         "{3D06594D-EAE0-41A3-AA8E-C3E02A701743}"
     ],
-    "prefix": "DC09",
+    "prefix": "ALARMPANEL",
     "url": "https://github.com/Nall-chan/SIADC09"
 }

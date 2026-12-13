@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/libs/DC09Protocol.php';
 
-eval('declare(strict_types=1);namespace DC09AlarmPanel {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/DebugHelper.php') . '}');
-eval('declare(strict_types=1);namespace DC09AlarmPanel {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/BufferHelper.php') . '}');
+eval('declare(strict_types=1);namespace AlarmPanel {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/DebugHelper.php') . '}');
+eval('declare(strict_types=1);namespace AlarmPanel {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/BufferHelper.php') . '}');
 
 use SIADC09\Account;
 use SIADC09\AccountException;
@@ -23,7 +23,7 @@ use SIADC09\PanelText;
 use SIADC09\ReceiverFunction;
 
 /**
- * DC09 Alarm Panel: bildet eine Alarmzentrale (ein Konto des DC09 Receivers) ab und leitet
+ * Alarm Panel: bildet eine Alarmzentrale (ein Konto eines Empfängers) ab und leitet
  * aus den gemeldeten Ereignissen die Zustände ab.
  *
  * @author        Michael Tröger <nall4chan@gmail.com>
@@ -36,10 +36,10 @@ use SIADC09\ReceiverFunction;
  * @property array $OutputDue Nächste zyklische Abfrage je Schaltausgang (Nummer => Unix-Zeit)
  * @method bool SendDebug(string $Message, mixed $Data, int $Format)
  */
-class DC09AlarmPanel extends IPSModuleStrict
+class AlarmPanel extends IPSModuleStrict
 {
-    use \DC09AlarmPanel\BufferHelper;
-    use \DC09AlarmPanel\DebugHelper;
+    use \AlarmPanel\BufferHelper;
+    use \AlarmPanel\DebugHelper;
 
     /** Eigenschaften */
     private const PropertyAccount = 'Account';

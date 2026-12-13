@@ -415,17 +415,17 @@ class VdsReceiverTest extends TestCase
             return [$Done, $Output];
         };
         $Device->Outputs[6] = true;
-        $this->assertSame([true, ''], $Call(fn (): bool => DC09_RequestOutputState($this->Panel, 6)));
+        $this->assertSame([true, ''], $Call(fn (): bool => ALARMPANEL_RequestOutputState($this->Panel, 6)));
         $this->Pump($Device);
         $this->assertSame(4, $Count());
         $this->assertTrue($this->Value('OUTPUT_6'));
-        $this->assertSame([true, ''], $Call(fn (): bool => DC09_RequestOutputStates($this->Panel)));
+        $this->assertSame([true, ''], $Call(fn (): bool => ALARMPANEL_RequestOutputStates($this->Panel)));
         $this->Pump($Device);
         $this->assertSame(6, $Count());
-        [$Done, $Output] = $Call(fn (): bool => DC09_RequestOutputState($this->Panel, 7));
+        [$Done, $Output] = $Call(fn (): bool => ALARMPANEL_RequestOutputState($this->Panel, 7));
         $this->assertFalse($Done);
         $this->assertSame(sprintf($this->Translate('Output %d is a pulse output, its state cannot be queried.'), 7), $Output);
-        [$Done, $Output] = $Call(fn (): bool => DC09_RequestOutputState($this->Panel, 9));
+        [$Done, $Output] = $Call(fn (): bool => ALARMPANEL_RequestOutputState($this->Panel, 9));
         $this->assertFalse($Done);
         $this->assertNotSame('', $Output);
 
@@ -676,7 +676,7 @@ class VdsReceiverTest extends TestCase
     {
         ob_start();
         try {
-            $Done = DC09_SwitchOutput($this->Panel, $Number, $State);
+            $Done = ALARMPANEL_SwitchOutput($this->Panel, $Number, $State);
         } finally {
             $Output = trim((string) ob_get_clean());
         }

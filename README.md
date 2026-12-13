@@ -7,7 +7,7 @@
 [![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](#3-spenden)
 [![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](#3-spenden)
 
-# Symcon-Library: SIA DC-09 <!-- omit in toc -->
+# Symcon-Library: Alarm Receiver & Sender (SIA DC-09 / VdS 2465) <!-- omit in toc -->
 
 Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsgeräten nach SIA DC-09 über IP, mit SIA-DCS- oder Contact-ID-Nutzlast (ADM-CID), und sendet eigene Meldungen an einen Empfänger.  
 
@@ -62,12 +62,12 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 
 ## 3. Software-Installation
 
-Über den Module Store in Symcon die Library „SIA DC-09“ hinzufügen.  
+Über den Module Store in Symcon die Library „Alarm Receiver & Sender (SIA DC-09 / VdS 2465)“ hinzufügen.  
 
 ![Module Store](imgs/install.png)  
 
 > [!NOTE]
-> Solange die Library nur im Kanal Beta veröffentlicht ist, findet die Suche im Module Store sie nur mit dem vollständigen Namen „SIA DC-09“.
+> Solange die Library nur im Kanal Beta veröffentlicht ist, findet die Suche im Module Store sie nur mit dem vollständigen Namen „Alarm Receiver & Sender (SIA DC-09 / VdS 2465)“.
 
 > [!TIP]
 > Die Einrichtung mit dem [DC09 Empfänger](DC09Receiver/README.md) beginnen und dort die Konten der Alarmzentralen eintragen. Danach legt der [DC09 Konfigurator](DC09Configurator/README.md) die Instanzen der Alarmzentralen an.  
@@ -80,7 +80,7 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 - __DC09 Konfigurator__ ([Dokumentation](DC09Configurator/README.md))  
   Listet die Konten des Empfängers und legt die Instanzen der Alarmzentralen an.  
 
-- __DC09 Alarmzentrale__ ([Dokumentation](DC09AlarmPanel/README.md))  
+- __Alarmzentrale__ ([Dokumentation](AlarmPanel/README.md))  
   Zustand einer Alarmzentrale (eines Kontos): Bereiche, Alarm, Sabotage, Störung, Zonen und letzte Meldung.  
 
 - __DC09 Sender__ ([Dokumentation](DC09Sender/README.md))  
@@ -94,7 +94,7 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 | :---: | :---: | :---: |
 | DC09 Receiver | Splitter | {73F91B7E-600E-42F5-9660-A164A93CFB85} |
 | DC09 Configurator | Konfigurator | {5E0EA399-4F55-429F-811B-B85AD3A53F3F} |
-| DC09 Alarm Panel | Gerät | {30C6F8B8-1772-478A-BCB6-D7345D30EA3D} |
+| Alarm Panel | Gerät | {30C6F8B8-1772-478A-BCB6-D7345D30EA3D} |
 | DC09 Sender | Gerät | {DC4672D7-CDF0-4579-AFED-A47F897A7831} |
 
 ### 2. Changelog
@@ -102,8 +102,8 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 **Version 0.03:**  
 
 **Neue Funktionen**  
-- [DC09 Alarmzentrale](DC09AlarmPanel/README.md): In den Experteneinstellungen lässt sich die Variable „Verifikationsdaten“ zuschalten. Sie zeigt die Zusatzdaten `V` der letzten Meldung, z. B. den Link zu einem Kamerabild  
-- [DC09 Alarmzentrale](DC09AlarmPanel/README.md): In den Experteneinstellungen lässt sich ein Skript für die eigene Auswertung eintragen. Es wird zu jedem Ereignis gestartet und erhält alle Felder der Meldung samt Zusatzdaten in `$_IPS`  
+- [Alarmzentrale](AlarmPanel/README.md): In den Experteneinstellungen lässt sich die Variable „Verifikationsdaten“ zuschalten. Sie zeigt die Zusatzdaten `V` der letzten Meldung, z. B. den Link zu einem Kamerabild  
+- [Alarmzentrale](AlarmPanel/README.md): In den Experteneinstellungen lässt sich ein Skript für die eigene Auswertung eintragen. Es wird zu jedem Ereignis gestartet und erhält alle Felder der Meldung samt Zusatzdaten in `$_IPS`  
 
 **Version 0.02:**  
 
@@ -111,15 +111,15 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 - [DC09 Sender](DC09Sender/README.md): sendet Meldungen nach SIA DC-09 (SIA-DCS oder Contact ID, TCP oder UDP, optional AES) an einen Empfänger, per Aktion, per PHP-Befehl oder wenn eine Variable einen bestimmten Wert annimmt; auf Wunsch mit Lebenszeichen und zyklischer Testmeldung  
 
 **Geändertes Verhalten**  
-- [DC09 Alarmzentrale](DC09AlarmPanel/README.md): Die Texte der Contact-ID-Codes wurden mit einer Codeliste abgeglichen. Geänderte Texte: `121` „Bedrohungsalarm“, `159` „Temperatur zu niedrig“, `162` „Kohlenmonoxid-Alarm“  
-- [DC09 Alarmzentrale](DC09AlarmPanel/README.md): Weitere Contact-ID-Codes werden mit Klartext angezeigt (u. a. `168`, `169`, `314`, `316`, `358`, `394` und Codes ab `900`)  
+- [Alarmzentrale](AlarmPanel/README.md): Die Texte der Contact-ID-Codes wurden mit einer Codeliste abgeglichen. Geänderte Texte: `121` „Bedrohungsalarm“, `159` „Temperatur zu niedrig“, `162` „Kohlenmonoxid-Alarm“  
+- [Alarmzentrale](AlarmPanel/README.md): Weitere Contact-ID-Codes werden mit Klartext angezeigt (u. a. `168`, `169`, `314`, `316`, `358`, `394` und Codes ab `900`)  
 
 **Version 0.01:**  
 
 - Beta, erste Veröffentlichung  
 - [DC09 Empfänger](DC09Receiver/README.md): empfängt Meldungen nach SIA DC-09 (SIA-DCS und Contact ID, TCP oder UDP, optional AES) und quittiert sie  
 - [DC09 Konfigurator](DC09Configurator/README.md): legt die Instanzen der Alarmzentralen an  
-- [DC09 Alarmzentrale](DC09AlarmPanel/README.md): Zustand, Alarme, Störungen und Zonen eines Kontos als Statusvariablen  
+- [Alarmzentrale](AlarmPanel/README.md): Zustand, Alarme, Störungen und Zonen eines Kontos als Statusvariablen  
 
 ### 3. Spenden
 
