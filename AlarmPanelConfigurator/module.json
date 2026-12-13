@@ -1,6 +1,6 @@
 {
     "id": "{5E0EA399-4F55-429F-811B-B85AD3A53F3F}",
-    "name": "DC09 Configurator",
+    "name": "Alarm Panel Configurator",
     "type": 4,
     "vendor": "",
     "aliases": [],
@@ -11,6 +11,6 @@
     "implemented": [
         "{3D06594D-EAE0-41A3-AA8E-C3E02A701743}"
     ],
-    "prefix": "DC09",
+    "prefix": "ALARMPANEL",
     "url": "https://github.com/Nall-chan/SIADC09"
 }

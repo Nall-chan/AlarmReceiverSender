@@ -52,9 +52,9 @@ Dieses Modul ist Bestandteil der [Library Alarm Receiver & Sender (SIA DC-09 / V
 ## 4. Einrichten der Instanzen in IP-Symcon
 
 > [!TIP]
-> Die Instanz am besten über den [DC09 Konfigurator](../DC09Configurator/README.md) anlegen.
+> Die Instanz am besten über den [Alarmzentralen Konfigurator](../AlarmPanelConfigurator/README.md) anlegen.
 
-Unter „Instanz hinzufügen“ ist das Modul „Alarm Panel“ unter dem Hersteller „SIA“ oder über den Schnellfilter zu finden. Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen).
+Unter „Instanz hinzufügen“ ist das Modul „Alarm Panel“ über den Schnellfilter zu finden. Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen).
 
 ![Konfiguration](imgs/config.png)
 

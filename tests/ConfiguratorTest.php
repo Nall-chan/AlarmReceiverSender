@@ -11,7 +11,7 @@ use SIADC09\GUID;
 use SIADC09\MessageType;
 
 /**
- * Tests des DC09 Configurators am DC09 Receiver mit Server-Socket-Stub.
+ * Tests des Alarm Panel Configurators am DC09 Receiver mit Server-Socket-Stub.
  */
 class ConfiguratorTest extends TestCase
 {
@@ -106,7 +106,7 @@ class ConfiguratorTest extends TestCase
 
     public function testFormAndLocale(): void
     {
-        $Folder = __DIR__ . '/../DC09Configurator';
+        $Folder = __DIR__ . '/../AlarmPanelConfigurator';
         $Form = json_decode(file_get_contents($Folder . '/form.json'), true);
         $Locale = json_decode(file_get_contents($Folder . '/locale.json'), true)['translations']['de'];
         $Module = json_decode(file_get_contents($Folder . '/module.json'), true);
@@ -139,7 +139,7 @@ class ConfiguratorTest extends TestCase
 
     public function testKernelRunlevelIsChecked(): void
     {
-        $Source = file_get_contents(__DIR__ . '/../DC09Configurator/module.php');
+        $Source = file_get_contents(__DIR__ . '/../AlarmPanelConfigurator/module.php');
         $this->assertSame(3, substr_count($Source, 'IPS_GetKernelRunlevel() != KR_READY'));
     }
 

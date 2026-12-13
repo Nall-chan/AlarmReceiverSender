@@ -17,7 +17,7 @@ class LibraryTest extends TestCaseSymconValidation
     public function testInstanceFunctionsDoNotCollideWithPhp(): void
     {
         $Internal = get_defined_functions()['internal'];
-        $Modules = ['DC09Receiver' => 'DC09', 'AlarmPanel' => 'ALARMPANEL', 'DC09Configurator' => 'DC09', 'DC09Sender' => 'DC09', 'VdS2465Receiver' => 'VDS'];
+        $Modules = ['DC09Receiver' => 'DC09', 'AlarmPanel' => 'ALARMPANEL', 'AlarmPanelConfigurator' => 'ALARMPANEL', 'DC09Sender' => 'DC09', 'VdS2465Receiver' => 'VDS'];
         foreach ($Modules as $Module => $Prefix) {
             $this->assertSame($Prefix, json_decode(file_get_contents(__DIR__ . '/../' . $Module . '/module.json'), true)['prefix']);
             $Source = file_get_contents(__DIR__ . '/../' . $Module . '/module.php');

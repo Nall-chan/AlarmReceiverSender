@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/libs/DC09Protocol.php';
 
-eval('declare(strict_types=1);namespace DC09Configurator {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/DebugHelper.php') . '}');
+eval('declare(strict_types=1);namespace AlarmPanelConfigurator {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/DebugHelper.php') . '}');
 
 use SIADC09\Field;
 use SIADC09\GUID;
 use SIADC09\ReceiverFunction;
 
 /**
- * DC09 Configurator: zeigt die Konten des DC09 Receivers (eingerichtete und gesehene)
+ * Alarm Panel Configurator: zeigt die Konten des Empfängers (eingerichtete und gesehene)
  * und legt dafür Instanzen des Moduls Alarm Panel an.
  *
  * @author        Michael Tröger <nall4chan@gmail.com>
@@ -22,9 +22,9 @@ use SIADC09\ReceiverFunction;
  *
  * @method bool SendDebug(string $Message, mixed $Data, int $Format)
  */
-class DC09Configurator extends IPSModuleStrict
+class AlarmPanelConfigurator extends IPSModuleStrict
 {
-    use \DC09Configurator\DebugHelper;
+    use \AlarmPanelConfigurator\DebugHelper;
 
     /** Eigenschaft des Alarm Panels mit der Kontonummer */
     private const PanelPropertyAccount = 'Account';

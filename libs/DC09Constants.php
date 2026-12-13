@@ -21,7 +21,7 @@ class GUID
 {
     /** Modul DC09 Receiver */
     public const Receiver = '{73F91B7E-600E-42F5-9660-A164A93CFB85}';
-    /** Modul DC09 Configurator */
+    /** Modul Alarm Panel Configurator */
     public const Configurator = '{5E0EA399-4F55-429F-811B-B85AD3A53F3F}';
     /** Modul Alarm Panel */
     public const AlarmPanel = '{30C6F8B8-1772-478A-BCB6-D7345D30EA3D}';

@@ -70,14 +70,14 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 > Solange die Library nur im Kanal Beta veröffentlicht ist, findet die Suche im Module Store sie nur mit dem vollständigen Namen „Alarm Receiver & Sender (SIA DC-09 / VdS 2465)“.
 
 > [!TIP]
-> Die Einrichtung mit dem [DC09 Empfänger](DC09Receiver/README.md) beginnen und dort die Konten der Alarmzentralen eintragen. Danach legt der [DC09 Konfigurator](DC09Configurator/README.md) die Instanzen der Alarmzentralen an.  
+> Die Einrichtung mit dem [DC09 Empfänger](DC09Receiver/README.md) beginnen und dort die Konten der Alarmzentralen eintragen. Danach legt der [Alarmzentralen Konfigurator](AlarmPanelConfigurator/README.md) die Instanzen der Alarmzentralen an.  
 
 ## 4. Enthaltene Module
 
 - __DC09 Empfänger__ ([Dokumentation](DC09Receiver/README.md))  
   Empfängt und quittiert die Meldungen aller Alarmzentralen an einem Port und verteilt sie an die Instanzen der Alarmzentralen.  
 
-- __DC09 Konfigurator__ ([Dokumentation](DC09Configurator/README.md))  
+- __Alarmzentralen Konfigurator__ ([Dokumentation](AlarmPanelConfigurator/README.md))  
   Listet die Konten des Empfängers und legt die Instanzen der Alarmzentralen an.  
 
 - __Alarmzentrale__ ([Dokumentation](AlarmPanel/README.md))  
@@ -93,7 +93,7 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 | Modul | Typ | GUID |
 | :---: | :---: | :---: |
 | DC09 Receiver | Splitter | {73F91B7E-600E-42F5-9660-A164A93CFB85} |
-| DC09 Configurator | Konfigurator | {5E0EA399-4F55-429F-811B-B85AD3A53F3F} |
+| Alarm Panel Configurator | Konfigurator | {5E0EA399-4F55-429F-811B-B85AD3A53F3F} |
 | Alarm Panel | Gerät | {30C6F8B8-1772-478A-BCB6-D7345D30EA3D} |
 | DC09 Sender | Gerät | {DC4672D7-CDF0-4579-AFED-A47F897A7831} |
 
@@ -118,7 +118,7 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 
 - Beta, erste Veröffentlichung  
 - [DC09 Empfänger](DC09Receiver/README.md): empfängt Meldungen nach SIA DC-09 (SIA-DCS und Contact ID, TCP oder UDP, optional AES) und quittiert sie  
-- [DC09 Konfigurator](DC09Configurator/README.md): legt die Instanzen der Alarmzentralen an  
+- [Alarmzentralen Konfigurator](AlarmPanelConfigurator/README.md): legt die Instanzen der Alarmzentralen an  
 - [Alarmzentrale](AlarmPanel/README.md): Zustand, Alarme, Störungen und Zonen eines Kontos als Statusvariablen  
 
 ### 3. Spenden

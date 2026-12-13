@@ -5,7 +5,7 @@
 [![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](#2-spenden)
 [![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](#2-spenden)  
 
-# DC09 Konfigurator <!-- omit in toc -->
+# Alarmzentralen Konfigurator <!-- omit in toc -->
 
 Listet die Konten eines DC09 Empfängers und legt die Instanzen der Alarmzentralen an.
 
@@ -43,7 +43,7 @@ Dieses Modul ist Bestandteil der [Library Alarm Receiver & Sender (SIA DC-09 / V
 
 ## 4. Einrichten der Instanzen in IP-Symcon
 
-Unter „Instanz hinzufügen“ ist das Modul „DC09 Configurator“ unter dem Hersteller „SIA“ oder über den Schnellfilter zu finden. Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen).
+Unter „Instanz hinzufügen“ ist das Modul „Alarm Panel Configurator“ über den Schnellfilter zu finden. Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen).
 
 Der Konfigurator hat keine eigenen Einstellungen. Als übergeordnete Instanz wird der DC09 Empfänger gewählt.
 
