@@ -56,6 +56,8 @@ Dieses Modul ist Bestandteil der [Library Alarm Receiver & Sender (SIA DC-09 / V
 
 Unter „Instanz hinzufügen“ ist das Modul „VdS 2465 Receiver“ unter dem Hersteller „VdS“ oder über den Schnellfilter zu finden. Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen).
 
+![Instanz hinzufügen](../imgs/create_vds.png)
+
 Als übergeordnete Instanz wird ein Server Socket (TCP) gewählt. Dort wird der Port eingetragen, zu dem das Gerät seine Verbindung aufbaut. Die Einstellungen für SSL und das Protokollieren der Verbindungen legt der Empfänger im Server Socket fest, sie lassen sich dort nicht ändern.
 
 ![Konfiguration](imgs/config.png)

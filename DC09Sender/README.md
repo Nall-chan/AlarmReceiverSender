@@ -56,6 +56,8 @@ Dieses Modul ist Bestandteil der [Library Alarm Receiver & Sender (SIA DC-09 / V
 
 Unter „Instanz hinzufügen“ ist das Modul „DC09 Sender“ unter dem Hersteller „SIA“ oder über den Schnellfilter zu finden. Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen).
 
+![Instanz hinzufügen](../imgs/create_sia.png)
+
 Die Instanz braucht keine übergeordnete Instanz. Adresse, Port und Protokoll des Empfängers werden direkt in der Instanz eingetragen.
 
 ![Konfiguration](imgs/config.png)

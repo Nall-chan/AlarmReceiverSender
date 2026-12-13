@@ -65,12 +65,12 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 
 ## 3. Software-Installation
 
-Über den Module Store in Symcon die Library „Alarm Receiver & Sender (SIA DC-09 / VdS 2465)“ hinzufügen.  
+Über den Module Store in Symcon die Library „Alarmempfänger/Sender SIA, VdS“ (englisch „Alarm Receiver/Sender SIA, VdS“) hinzufügen.  
 
 ![Module Store](imgs/install.png)  
 
 > [!NOTE]
-> Solange die Library nur im Kanal Beta veröffentlicht ist, findet die Suche im Module Store sie nur mit dem vollständigen Namen „Alarm Receiver & Sender (SIA DC-09 / VdS 2465)“.
+> Solange die Library nur im Kanal Beta veröffentlicht ist, findet die Suche im Module Store sie nur mit dem vollständigen Namen „Alarmempfänger/Sender SIA, VdS“.
 
 > [!TIP]
 > Die Einrichtung mit dem Empfänger beginnen ([DC09 Empfänger](DC09Receiver/README.md) oder [VdS 2465 Empfänger](VdS2465Receiver/README.md)) und dort die Konten bzw. Geräte eintragen. Danach legt der [Alarmzentralen Konfigurator](AlarmPanelConfigurator/README.md) die Instanzen der Alarmzentralen an.  
