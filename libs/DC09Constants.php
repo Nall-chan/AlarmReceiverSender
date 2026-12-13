@@ -78,6 +78,10 @@ class Field
     public const Connected = 'Connected';
     /** Zustände von Schaltausgängen (nur VdS 2465): Liste mit Number und On */
     public const Outputs = 'Outputs';
+    /** Ausgelöste Meldelinien aus einem Blockstatus (nur VdS 2465): Liste der Nummern; fehlt ohne Blockstatus */
+    public const Lines = 'Lines';
+    /** Anstehende Störungen aus einem Blockstatus (nur VdS 2465): Liste der Nummern (2 Akku, 3 Netz); fehlt ohne Blockstatus */
+    public const Faults = 'Faults';
     public const OutputNumber = 'Number';
     public const OutputOn = 'On';
 }

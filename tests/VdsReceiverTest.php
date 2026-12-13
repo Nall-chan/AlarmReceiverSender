@@ -364,6 +364,130 @@ class VdsReceiverTest extends TestCase
         $this->assertFalse($this->Value('OUTPUT_7'), 'Die Quittung setzt die Variable nicht wieder auf An');
     }
 
+    public function testBlockStatusSetsOutputs(): void
+    {
+        $Current = json_decode(IPS_GetConfiguration($this->Panel), true);
+        $Current['Zones'] = json_encode([['Number' => 2, 'Name' => '', 'Type' => 1], ['Number' => 3, 'Name' => '', 'Type' => 1], ['Number' => 4, 'Name' => 'Flur', 'Type' => 1]]);
+        IPS_SetConfiguration($this->Panel, json_encode($Current));
+        IPS_ApplyChanges($this->Panel);
+        $this->ConfigureOutputs();
+        $Device = new VdsDevice('123456', 0, '', 0x100);
+        $Device->Outputs = [5 => false, 6 => true];
+        $Device->queueMessage(new VdsMessage(0x53, 0, 0, 0), 'Start');
+        $this->Connect();
+        $this->Pump($Device);
+        $this->assertFalse($this->Value('OUTPUT_5'));
+        $this->assertTrue($this->Value('OUTPUT_6'));
+        $this->Dispatched();
+        // Meldung mit angehängtem Blockstatus: Linien in Ruhe, Ausgang 5 ein (Bit gelöscht), alle anderen aus.
+        $Block = new VdsRecord(VdsRecordType::BlockStatus, hex2bin('0000000101ff0201ef1003ffffff'));
+        $this->assertSame([1, 2, 0x10], array_keys($Block->toBlockStatus()));
+        $this->assertSame([5], array_keys(array_filter($Block->toBlockStatus()[2])));
+        $this->assertNull((new VdsRecord(VdsRecordType::BlockStatus, hex2bin('0000000102ff')))->toBlockStatus());
+        $Device->queue([VdsRecord::message(new VdsMessage(0x22, 0, 0, 3)), $Block, VdsRecord::identNumber('123456')]);
+        $this->Time += 3.0;
+        $this->Poll();
+        $this->Pump($Device);
+        $this->assertTrue($this->Value('OUTPUT_5'));
+        $this->assertFalse($this->Value('OUTPUT_6'));
+        // Die Meldung selbst bleibt ein Ereignis.
+        $Messages = $this->Dispatched();
+        $this->assertSame('22', $Messages[0][Field::Events][0]['Code']);
+        $this->assertSame([], $Messages[0][Field::Lines]);
+
+        // Zonen aus dem Blockstatus: Linien 2 und 4 ausgelöst, die Meldung selbst (Netz) betrifft keine Zone.
+        $this->assertFalse($this->Value('ZONE_2'));
+        $Device->queue([VdsRecord::message(new VdsMessage(0x32, 0, 0, 0)), new VdsRecord(VdsRecordType::BlockStatus, hex2bin('0000000101f50201ff')), VdsRecord::identNumber('123456')]);
+        $this->Time += 3.0;
+        $this->Poll();
+        $this->Pump($Device);
+        $this->assertSame([2, 4], $this->Dispatched()[0][Field::Lines]);
+        $this->assertTrue($this->Value('ZONE_2'));
+        $this->assertTrue($this->Value('ZONE_4'));
+        $this->assertFalse($this->Value('ZONE_3'));
+        // Rückstellung einer Linie ohne Blockstatus setzt ihre Zone zurück, die andere bleibt.
+        $Device->queueMessage(new VdsMessage(0xA2, 2, 0, 0), 'Klar');
+        $this->Time += 3.0;
+        $this->Poll();
+        $this->Pump($Device);
+        $this->assertNull($this->Dispatched()[0][Field::Lines]);
+        $this->assertFalse($this->Value('ZONE_2'));
+        $this->assertTrue($this->Value('ZONE_4'));
+        // Der nächste Blockstatus ersetzt den Zustand.
+        $Device->queue([VdsRecord::message(new VdsMessage(0xB2, 0, 0, 0)), new VdsRecord(VdsRecordType::BlockStatus, hex2bin('0000000101ff0201ff')), VdsRecord::identNumber('123456')]);
+        $this->Time += 3.0;
+        $this->Poll();
+        $this->Pump($Device);
+        $this->assertFalse($this->Value('ZONE_4'));
+
+        // Störungen aus dem Blockstatus: „Netz okay“ als Meldung, das Netz-Bit steht aber weiter an; der Akku ist in Ordnung.
+        $this->assertFalse($this->Value('AC_LOSS'));
+        $this->Dispatched();
+        $Send = function (int $Type, string $Faults) use ($Device): array
+        {
+            $Device->queue([VdsRecord::message(new VdsMessage($Type, 0, 0, 0)), new VdsRecord(VdsRecordType::BlockStatus, hex2bin('0000000101ff0201ff1003' . $Faults)), VdsRecord::identNumber('123456')]);
+            $this->Time += 3.0;
+            $this->Poll();
+            $this->Pump($Device);
+            return $this->Dispatched()[0];
+        };
+        $this->assertSame([3], $Send(0xB2, 'fbffff')[Field::Faults]);
+        $this->assertTrue($this->Value('AC_LOSS'));
+        $this->assertFalse($this->Value('LOW_BATTERY'));
+        // Akku-Störung im Blockstatus, Netz wieder in Ordnung (ohne eigene Meldung dazu)
+        $this->assertSame([2], $Send(0x33, 'fdffff')[Field::Faults]);
+        $this->assertFalse($this->Value('AC_LOSS'));
+        $this->assertTrue($this->Value('LOW_BATTERY'));
+        $this->assertSame([], $Send(0xB3, 'ffffff')[Field::Faults]);
+        $this->assertFalse($this->Value('LOW_BATTERY'));
+
+        // Satz 24H: nur die Meldelinien, Ausgänge und Störungen bleiben unberührt.
+        $Legacy = new VdsRecord(VdsRecordType::BlockStatusLegacy, hex2bin('00000001fd'));
+        $this->assertSame([1], array_keys($Legacy->toBlockStatus()));
+        $Device->queue([VdsRecord::message(new VdsMessage(0x33, 0, 0, 0)), $Legacy, VdsRecord::identNumber('123456')]);
+        $this->Time += 3.0;
+        $this->Poll();
+        $this->Pump($Device);
+        $Message = $this->Dispatched()[0];
+        $this->assertSame([2], $Message[Field::Lines]);
+        $this->assertNull($Message[Field::Faults]);
+        $this->assertTrue($this->Value('ZONE_2'));
+        $this->assertTrue($this->Value('LOW_BATTERY'));
+        // Störung, die nur ein Blockstatus genannt hat: Ihre Rückstellung löscht sie auch ohne Blockstatus.
+        $Send(0x33, 'fdffff');
+        $Send(0xB3, 'fdffff');
+        $this->assertTrue($this->Value('LOW_BATTERY'), 'Der Blockstatus nennt die Störung weiter');
+        $Device->queueMessage(new VdsMessage(0xB3, 0, 0, 0), 'Akku okay');
+        $this->Time += 3.0;
+        $this->Poll();
+        $this->Pump($Device);
+        $this->assertFalse($this->Value('LOW_BATTERY'));
+    }
+
+    public function testTroublesOfDifferentKindAreIndependent(): void
+    {
+        $Device = new VdsDevice('123456', 0, '', 0x100);
+        $Device->queueMessage(new VdsMessage(0x3A, 0, 0, 0), 'Weg 1');
+        $this->Connect();
+        $this->Pump($Device);
+        $this->assertTrue($this->Value('TROUBLE'));
+        $this->assertStringStartsWith($this->Translate('Transmission path 1 trouble'), $this->Value('LAST_TEXT'));
+        $Step = function (int $Type) use ($Device): void
+        {
+            $Device->queueMessage(new VdsMessage($Type, 0, 0, 0), 'Weg');
+            $this->Time += 3.0;
+            $this->Poll();
+            $this->Pump($Device);
+        };
+        $Step(0x3B);
+        $this->assertStringStartsWith($this->Translate('Transmission path 2 trouble'), $this->Value('LAST_TEXT'));
+        // Weg 1 wieder in Ordnung: Die Störung von Weg 2 steht weiter an.
+        $Step(0xBA);
+        $this->assertTrue($this->Value('TROUBLE'));
+        $Step(0xBB);
+        $this->assertFalse($this->Value('TROUBLE'));
+    }
+
     public function testQueryOutputs(): void
     {
         $Current = json_decode(IPS_GetConfiguration($this->Panel), true);

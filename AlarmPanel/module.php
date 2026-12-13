@@ -93,7 +93,13 @@ class AlarmPanel extends IPSModuleStrict
     /** Gruppen der anstehenden Ereignisse im Attribut */
     /** Zonen (Meldelinien), die den Zustand Scharf melden; nur bei VdS 2465, dort nennt die Meldung die Linie */
     private const GroupArmZone = 'ArmZone';
-    private const Groups = [Category::Alarm, Category::Tamper, Category::Trouble, Category::AcLoss, Category::LowBattery, self::GroupArmZone];
+    /** Meldelinien, die der letzte Blockstatus als ausgelöst nennt (nur VdS 2465): Zone => 1 */
+    private const GroupLines = 'Lines';
+    /** Schlüssel einer Störung, die der Blockstatus nennt (neben den Schlüsseln „Bereich:Zone“ der Ereignisse) */
+    private const BlockKey = 'Block';
+    /** Störungen im Blockstatus, deren Bedeutung mit einem Gerät belegt ist: Nummer => Gruppe */
+    private const BlockFaults = [2 => Category::LowBattery, 3 => Category::AcLoss];
+    private const Groups = [Category::Alarm, Category::Tamper, Category::Trouble, Category::AcLoss, Category::LowBattery, self::GroupArmZone, self::GroupLines];
     /** Farben */
     private const ColorGrey = 0x9E9E9E;
     private const ColorGreen = 0x4CAF50;
@@ -482,7 +488,7 @@ class AlarmPanel extends IPSModuleStrict
             $Area = $this->ToNumber($Event->Area);
             $Zone = $this->ToNumber($Event->Zone);
             if ($Classification !== null) {
-                $this->ApplyEvent($State, $Classification, $Area, $Zone, $Zones, $Areas);
+                $this->ApplyEvent($State, $Classification, $Area, $Zone, $Zones, $Areas, ($Event->Format === MessageType::Vds) ? $Event->Code : '');
                 if (($Classification->Category === Category::Arm) && ($Event->Format === MessageType::Vds) && ($Zone > 0)) {
                     // VdS 2465: Scharf und Unscharf kommen von einer Meldelinie, die Zone folgt dem Zustand.
                     if ($Classification->ArmState === ArmState::Disarmed) {
@@ -493,6 +499,10 @@ class AlarmPanel extends IPSModuleStrict
                 }
             } else {
                 $this->SendDebug('Code without effect on the state', $Event->Code, 0);
+            }
+            if (($Event->Format === MessageType::Vds) && ($Event->Qualifier === Event::VdsRestore) && ($Zone > 0)) {
+                // Die Rückstellung einer Meldelinie gilt auch für ihren Zustand aus dem Blockstatus.
+                unset($State[self::GroupLines][$Zone]);
             }
             $Text = '';
             if (($Classification !== null) && ($Classification->Text !== '')) {
@@ -534,6 +544,16 @@ class AlarmPanel extends IPSModuleStrict
                 'ShownText' => $Text
             ];
         }
+        if (is_array($Data[Field::Lines] ?? null)) {
+            // Blockstatus: Er nennt den Zustand aller Meldelinien und ersetzt den bisherigen.
+            $State[self::GroupLines] = array_fill_keys(array_map('intval', $Data[Field::Lines]), 1);
+        }
+        if (is_array($Data[Field::Faults] ?? null)) {
+            // Blockstatus: Akku und Netz folgen ihm in beide Richtungen, auch wenn dazu keine eigene Meldung kam.
+            foreach (self::BlockFaults as $Number => $Group) {
+                $State[$Group] = in_array($Number, $Data[Field::Faults], true) ? [self::BlockKey => 1] + $State[$Group] : [];
+            }
+        }
         $Trace['Pending'] = $State;
         $Diagnostics['Messages'][] = $Trace;
         $Diagnostics['Messages'] = array_slice($Diagnostics['Messages'], -self::DiagnosticsEntries);
@@ -558,7 +578,7 @@ class AlarmPanel extends IPSModuleStrict
                     }
                 }
             }
-            $this->SetValue(self::VarZonePrefix . $Number, $Triggered || isset($State[self::GroupArmZone][$Number]));
+            $this->SetValue(self::VarZonePrefix . $Number, $Triggered || isset($State[self::GroupArmZone][$Number]) || isset($State[self::GroupLines][$Number]));
         }
         $Time = (int) ($Data[Field::Timestamp] ?? 0);
         $this->SetValue(self::VarLastTime, ($Time > 0) ? $Time : (int) ($Data[Field::Received] ?? time()));
@@ -618,10 +638,13 @@ class AlarmPanel extends IPSModuleStrict
      * @param int            $Zone           Zone, -1 wenn nicht gemeldet
      * @param array          $Zones          Zonen aus der Konfiguration
      * @param array          $Areas          Bereiche aus der Konfiguration
+     * @param string         $Kind           VdS 2465: Meldungsart, damit Störungen verschiedener Art an derselben Adresse einzeln anstehen
      */
-    private function ApplyEvent(array &$State, Classification $Classification, int $Area, int $Zone, array $Zones, array $Areas): void
+    private function ApplyEvent(array &$State, Classification $Classification, int $Area, int $Zone, array $Zones, array $Areas, string $Kind = ''): void
     {
         $Key = $Area . ':' . $Zone;
+        // Störungen ohne Adresse (z. B. Übertragungsweg 1 und 2) unterscheidet nur die Meldungsart.
+        $TroubleKey = (($Classification->Category === Category::Trouble) && ($Kind !== '')) ? $Key . ':' . $Kind : $Key;
         switch ($Classification->Category) {
             case Category::Arm:
                 if (isset($Areas[$Area])) {
@@ -669,9 +692,11 @@ class AlarmPanel extends IPSModuleStrict
             case Category::AcLoss:
             case Category::LowBattery:
                 if ($Classification->Restore) {
-                    unset($State[$Classification->Category][$Key]);
+                    // Die Rückstellung gilt auch für eine Störung, die nur der Blockstatus genannt hat; steht sie weiter an, setzt der nächste Blockstatus sie wieder.
+                    // Der Schlüssel ohne Meldungsart stammt aus älteren Versionen.
+                    unset($State[$Classification->Category][$Key], $State[$Classification->Category][$TroubleKey], $State[$Classification->Category][self::BlockKey]);
                 } else {
-                    $State[$Classification->Category][$Key] = 1;
+                    $State[$Classification->Category][$TroubleKey] = 1;
                 }
                 break;
         }

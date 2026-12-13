@@ -188,6 +188,49 @@ class VdsRecord
     }
 
     /**
+     * Blockstatus (26H, oder 24H nur mit Meldelinien) in der kompakten Form, wie ihn ein Gerät an seine Meldungen anhängt (aus einem Mitschnitt, nicht aus der Richtlinie):
+     * drei Bytes Kopf, danach je Gruppe Adresserweiterung, Anzahl Bytes und ein Bitfeld. Bit 0 des ersten Bytes ist die Adresse 1,
+     * ein gelöschtes Bit bedeutet ausgelöst bzw. eingeschaltet.
+     *
+     * @return array<int, array<int, bool>>|null Adresserweiterung => [Adresse => aktiv] oder null, wenn der Satz diesen Aufbau nicht hat
+     */
+    public function toBlockStatus(): ?array
+    {
+        $Length = strlen($this->Data);
+        if ($Length < 5) {
+            return null;
+        }
+        $Groups = [];
+        if ($this->Type === VdsRecordType::BlockStatusLegacy) {
+            // Satz 24H: nur die Meldelinien, nach vier Bytes Kopf folgt direkt das Bitfeld (aus einem Mitschnitt).
+            for ($Index = 0; $Index < ($Length - 4) * 8; $Index++) {
+                $Groups[VdsAddressExtension::Input][$Index + 1] = (ord($this->Data[4 + intdiv($Index, 8)]) & (1 << ($Index % 8))) === 0;
+            }
+            return $Groups;
+        }
+        if ($this->Type !== VdsRecordType::BlockStatus) {
+            return null;
+        }
+        $Offset = 3;
+        while ($Offset < $Length) {
+            if ($Offset + 2 > $Length) {
+                return null;
+            }
+            $Extension = ord($this->Data[$Offset]);
+            $Count = ord($this->Data[$Offset + 1]);
+            $Offset += 2;
+            if (($Count === 0) || ($Offset + $Count > $Length)) {
+                return null;
+            }
+            for ($Index = 0; $Index < $Count * 8; $Index++) {
+                $Groups[$Extension][$Index + 1] = (ord($this->Data[$Offset + intdiv($Index, 8)]) & (1 << ($Index % 8))) === 0;
+            }
+            $Offset += $Count;
+        }
+        return $Groups;
+    }
+
+    /**
      * Rückmeldecode einer Quittung (03H): bei VdS 2465-3 das erste Byte, im alten Stand immer 0 (es gibt nur die positive Quittung).
      */
     public function acknowledgeCode(): int

@@ -540,6 +540,8 @@
             "Ground fault restored": "Erdschluss behoben",
             "Test message not received": "Testmeldung nicht erhalten",
             "Test message received again": "Testmeldung wieder erhalten",
+            "Buffer overflow": "Pufferüberlauf",
+            "Buffer overflow restored": "Pufferüberlauf behoben",
             "Messages not transmitted": "Meldungen nicht abgesetzt",
             "Messages transmitted again": "Meldungen wieder abgesetzt",
             "Transmission path 1 trouble": "Störung Übertragungsweg 1",

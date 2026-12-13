@@ -19,6 +19,7 @@ use SIADC09\Limits;
 use SIADC09\MessageType;
 use SIADC09\ReceiverFunction;
 use SIADC09\VdsAckCode;
+use SIADC09\VdsAddressExtension;
 use SIADC09\VdsCipher;
 use SIADC09\VdsMessage;
 use SIADC09\VdsRecord;
@@ -723,6 +724,10 @@ class VdS2465Receiver extends IPSModuleStrict
                 $this->FinishCommand($Account, null, null, ($Code === VdsAckCode::Positive) ? self::CommandFailed : $Code);
                 continue;
             }
+            // Angehängter Blockstatus: Zustand aller Schaltausgänge (die übrigen Gruppen werden nicht ausgewertet).
+            foreach (($Record->toBlockStatus() ?? [])[VdsAddressExtension::Output] ?? [] as $Number => $On) {
+                $Outputs[] = [Field::OutputNumber => $Number, Field::OutputOn => $On];
+            }
             if (!in_array($Record->Type, [VdsRecordType::Message, VdsRecordType::MessageNoAck, VdsRecordType::Acknowledge, VdsRecordType::Status], true)) {
                 continue;
             }
@@ -945,6 +950,18 @@ class VdS2465Receiver extends IPSModuleStrict
     {
         $Message = $Telegram->message();
         $Outputs = $this->OutputStates($Account, $Telegram);
+        // Angehängter Blockstatus: Nummern der ausgelösten Meldelinien, null ohne Blockstatus.
+        $Lines = null;
+        $Faults = null;
+        foreach ($Telegram->Records as $Record) {
+            $Block = $Record->toBlockStatus();
+            if (isset($Block[VdsAddressExtension::Input])) {
+                $Lines = array_keys(array_filter($Block[VdsAddressExtension::Input]));
+            }
+            if (isset($Block[VdsAddressExtension::Status])) {
+                $Faults = array_keys(array_filter($Block[VdsAddressExtension::Status]));
+            }
+        }
         if (($Message !== null) && $Message->isOutput()) {
             // Zustand eines Schaltausgangs: kein Ereignis, er geht als Zustand an die Kinder.
             $Message = null;
@@ -1023,7 +1040,9 @@ class VdS2465Receiver extends IPSModuleStrict
             Field::Events       => $Events,
             Field::ClientIP     => $ClientIP,
             Field::Connected    => $Connected,
-            Field::Outputs      => $Outputs
+            Field::Outputs      => $Outputs,
+            Field::Lines        => $Lines,
+            Field::Faults       => $Faults
         ], JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
