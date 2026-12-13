@@ -90,7 +90,6 @@ class AlarmPanel extends IPSModuleStrict
     private const ScriptSender = 'DC09';
     /** Anzahl der Meldungen in den Diagnosedaten */
     private const DiagnosticsEntries = 50;
-    /** Gruppen der anstehenden Ereignisse im Attribut */
     /** Zonen (Meldelinien), die den Zustand Scharf melden; nur bei VdS 2465, dort nennt die Meldung die Linie */
     private const GroupArmZone = 'ArmZone';
     /** Meldelinien, die der letzte Blockstatus als ausgelöst nennt (nur VdS 2465): Zone => 1 */
@@ -99,6 +98,7 @@ class AlarmPanel extends IPSModuleStrict
     private const BlockKey = 'Block';
     /** Störungen im Blockstatus, deren Bedeutung mit einem Gerät belegt ist: Nummer => Gruppe */
     private const BlockFaults = [2 => Category::LowBattery, 3 => Category::AcLoss];
+    /** Gruppen der anstehenden Ereignisse im Attribut */
     private const Groups = [Category::Alarm, Category::Tamper, Category::Trouble, Category::AcLoss, Category::LowBattery, self::GroupArmZone, self::GroupLines];
     /** Farben */
     private const ColorGrey = 0x9E9E9E;

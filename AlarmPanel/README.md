@@ -1,13 +1,13 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Module Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FNall-chan%2FSIADC09%2Frefs%2Fheads%2Fmaster%2Flibrary.json&query=%24.version&label=Modul%20Version&color=blue)](https://community.symcon.de/t/modul-sia-dc-09/145211)
-[![Symcon Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FNall-chan%2FSIADC09%2Frefs%2Fheads%2Fmaster%2Flibrary.json&query=%24.compatibility.version&suffix=%3E&label=Symcon%20Version&color=green)](https://www.symcon.de/de/service/dokumentation/installation/migrationen/)  
+[![Module Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FNall-chan%2FAlarmReceiverSender%2Frefs%2Fheads%2Fmaster%2Flibrary.json&query=%24.version&label=Modul%20Version&color=blue)](https://community.symcon.de/t/modul-sia-dc-09/145211)
+[![Symcon Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FNall-chan%2FAlarmReceiverSender%2Frefs%2Fheads%2Fmaster%2Flibrary.json&query=%24.compatibility.version&suffix=%3E&label=Symcon%20Version&color=green)](https://www.symcon.de/de/service/dokumentation/installation/migrationen/)  
 [![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#10-lizenz)
 [![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](#2-spenden)
 [![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](#2-spenden)  
 
 # Alarmzentrale <!-- omit in toc -->
 
-Zustand einer Alarmzentrale (eines Kontos) aus den Meldungen nach SIA DC-09: Bereiche, Alarm, Sabotage, Störung, Zonen und letzte Meldung.
+Zustand einer Alarmzentrale (eines Kontos) aus den Meldungen nach SIA DC-09 oder VdS 2465: Bereiche, Alarm, Sabotage, Störung, Zonen und letzte Meldung. Über VdS 2465 lassen sich zusätzlich Schaltausgänge des Geräts schalten.
 
 ## Inhaltsverzeichnis <!-- omit in toc -->
 
@@ -28,7 +28,7 @@ Zustand einer Alarmzentrale (eines Kontos) aus den Meldungen nach SIA DC-09: Ber
 
 ## 1. Funktionsumfang
 
-- Wertet die Meldungen eines Kontos aus, in den Formaten SIA-DCS (Codes aus zwei Buchstaben) und ADM-CID (Contact ID).
+- Wertet die Meldungen eines Kontos aus, in den Formaten SIA-DCS (Codes aus zwei Buchstaben), ADM-CID (Contact ID) und VdS 2465 (Meldungsarten).
 - Zeigt je Bereich, ob er unscharf, scharf oder intern scharf ist. Ohne Bereiche gibt es einen Gesamtzustand.
 - Zeigt, ob ein Alarm, eine Sabotage, eine Störung, ein Netzausfall oder ein schwacher Akku ansteht, und die Art des letzten Alarms (Einbruch, Feuer, Wasser, Überfall, Sabotage, Technik).
 - Zeigt je eingetragener Zone, ob sie ausgelöst ist.
@@ -36,14 +36,15 @@ Zustand einer Alarmzentrale (eines Kontos) aus den Meldungen nach SIA DC-09: Ber
 - Zeigt auf Wunsch die Verifikationsdaten der letzten Meldung, z. B. den Link zu einem Kamerabild.
 - Startet auf Wunsch zu jedem Ereignis ein eigenes Skript, das alle Felder der Meldung samt Zusatzdaten erhält.
 - Überwacht die Verbindung: Bleiben die Meldungen und Lebenszeichen der Alarmzentrale länger als eingestellt aus, wird die Verbindung als gestört angezeigt.
+- Nur an einem VdS 2465 Empfänger: schaltet Schaltausgänge des Geräts (Fernschalten), fragt ihren Zustand ab und übernimmt den Zustand von Meldelinien, Schaltausgängen, Akku und Netz aus einem angehängten Blockstatus.
 
 > [!IMPORTANT]
-> SIA DC-09 meldet Ereignisse, keinen Zustand. Die Instanz leitet den Zustand aus den Ereignissen ab. Was die Alarmzentrale nicht meldet, kann die Instanz nicht anzeigen. Bis zur ersten passenden Meldung steht der Zustand eines Bereichs auf „Unbekannt“.
+> Die Protokolle melden Ereignisse, keinen Zustand. Die Instanz leitet den Zustand aus den Ereignissen ab. Was die Alarmzentrale nicht meldet, kann die Instanz nicht anzeigen. Bis zur ersten passenden Meldung steht der Zustand eines Bereichs auf „Unbekannt“.
 
 ## 2. Voraussetzungen
 
 - Symcon ab Version 9.0
-- Eine Instanz [DC09 Empfänger](../DC09Receiver/README.md), in deren Kontenliste das Konto der Alarmzentrale steht.
+- Eine Instanz [DC09 Empfänger](../DC09Receiver/README.md), in deren Kontenliste das Konto der Alarmzentrale steht, oder eine Instanz [VdS 2465 Empfänger](../VdS2465Receiver/README.md), in deren Geräteliste das Gerät steht.
 
 ## 3. Software-Installation
 
@@ -56,16 +57,19 @@ Dieses Modul ist Bestandteil der [Library Alarm Receiver & Sender (SIA DC-09 / V
 
 Unter „Instanz hinzufügen“ ist das Modul „Alarm Panel“ über den Schnellfilter zu finden. Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen).
 
+![Instanz hinzufügen](../imgs/create.png)
+
 ![Konfiguration](imgs/config.png)
 
 __Konfigurationsseite__:
 
 | Eigenschaft                           | Name               | Typ     | Standardwert | Beschreibung |
 | :------------------------------------ | :----------------- | :------ | :----------- | :----------- |
-| Konto                                 | Account            | string  |              | Kontonummer der Alarmzentrale, 3 bis 16 Hex-Zeichen. Sie muss in der Kontenliste des Empfängers stehen. |
+| Konto                                 | Account            | string  |              | Kontonummer der Alarmzentrale, 3 bis 16 Hex-Zeichen. Sie muss in der Kontenliste des Empfängers stehen. Am VdS 2465 Empfänger ist es die Identnummer bzw. der Identifikator des Geräts (bei VdS-SecurIP 12 Zeichen, mit führenden Nullen aufgefüllt). |
 | Verbindung als gestört melden nach    | SupervisionTimeout | integer | 0            | Zeit in Minuten ohne Meldung, nach der die Variable `Verbindung` auf „Gestört“ geht. Jede Meldung zählt, auch die Lebenszeichen. `0` schaltet die Überwachung ab. |
 | Bereiche                              | Areas              | string  | []           | Liste der Bereiche als JSON mit den Feldern `Number` (Nummer des Bereichs in der Alarmzentrale) und `Name`. |
 | Zonen                                 | Zones              | string  | []           | Liste der Zonen als JSON mit den Feldern `Number` (Nummer der Zone bzw. Meldelinie), `Name` und `Type` (Art). |
+| Ausgänge (nur VdS 2465)               | Outputs            | string  | []           | Liste der Schaltausgänge als JSON mit den Feldern `Number` (Nummer des Ausgangs im Gerät), `Name`, `Pulse` (Impuls) und `Interval` (Abstand der Zustandsabfrage in Sekunden), siehe [Schaltausgänge](#schaltausgänge-nur-vds-2465). |
 
 __Experteneinstellungen__:
 
@@ -82,7 +86,7 @@ Art einer Zone (`Type`): `1` = Einbruch, `2` = Feuer, `3` = Wasser, `4` = Überf
 - Die Überwachungszeit etwas länger wählen als den Abstand der Lebenszeichen, den die Alarmzentrale sendet. Sendet die Alarmzentrale keine Lebenszeichen, bleibt die Überwachung abgeschaltet.
 
 > [!WARNING]
-> Wird ein Bereich oder eine Zone aus den Listen entfernt, wird die zugehörige Variable gelöscht.
+> Wird ein Bereich, eine Zone oder ein Ausgang aus den Listen entfernt, wird die zugehörige Variable gelöscht.
 
 Beispiel für das Setzen der Zonen per Skript:
 
@@ -92,6 +96,35 @@ $Zones = [
     ['Number' => 2, 'Name' => 'Rauchmelder Flur', 'Type' => 2]
 ];
 IPS_SetProperty(12345, 'Zones', json_encode($Zones));
+IPS_ApplyChanges(12345);
+```
+
+### Schaltausgänge (nur VdS 2465) <!-- omit in toc -->
+
+Übertragungsgeräte nach VdS 2465 können Schaltausgänge haben, die sich von der Empfangsstelle schalten lassen (Fernschalten). Jeder Ausgang der Liste erhält eine schaltbare Variable. Voraussetzung ist ein [VdS 2465 Empfänger](../VdS2465Receiver/README.md) als übergeordnete Instanz und die Freigabe des Ausgangs im Gerät.
+
+| Spalte           | Name     | Typ     | Standardwert | Beschreibung |
+| :--------------- | :------- | :------ | :----------- | :----------- |
+| Nummer           | Number   | integer | 1            | Nummer (Adresse) des Schaltausgangs im Gerät. |
+| Name             | Name     | string  |              | Name der Variable beim Anlegen. |
+| Impuls           | Pulse    | boolean | false        | Für Ausgänge, die im Gerät nach dem Einschalten von selbst wieder abfallen: Die Variable steht nach dem Schalten sofort wieder auf „Aus“, ihr Zustand wird nicht abgefragt. |
+| Abfrage alle (s) | Interval | integer | 60           | Abstand in Sekunden, in dem der Zustand des Ausgangs beim Gerät abgefragt wird. `0` = nur nach dem Verbindungsaufbau. |
+
+- Die Variable eines Ausgangs folgt erst, wenn das Gerät den Schaltbefehl quittiert hat. Lehnt das Gerät den Befehl ab oder antwortet es nicht, erscheint eine Fehlermeldung und die Variable bleibt unverändert.
+- Ein Gerät meldet nicht unbedingt, wenn ein Ausgang direkt am Gerät geschaltet wird. Dafür gibt es die zyklische Abfrage je Ausgang. Jede Abfrage kann im Ereignisprotokoll des Geräts einen Eintrag erzeugen.
+- Hängt das Gerät an seine Meldungen einen Blockstatus mit den Schaltausgängen an, übernimmt die Instanz den Zustand der Ausgänge auch daraus.
+- Im bisherigen Protokollstand (nicht VdS-SecurIP) lassen sich nur die Ausgänge 1 bis 255 schalten.
+
+Der Bereich „Testcenter“ im unteren Teil des Formulars zeigt alle Variablen der Instanz, dort lassen sich die Ausgänge direkt schalten.
+
+Beispiel für das Setzen der Ausgänge per Skript:
+
+```php
+$Outputs = [
+    ['Number' => 1, 'Name' => 'Außenlicht', 'Pulse' => false, 'Interval' => 60],
+    ['Number' => 10, 'Name' => 'Türöffner', 'Pulse' => true, 'Interval' => 0]
+];
+IPS_SetProperty(12345, 'Outputs', json_encode($Outputs));
 IPS_ApplyChanges(12345);
 ```
 
@@ -108,9 +141,9 @@ Das Skript erhält diese Felder in `$_IPS`:
 | SENDER          | string  | Immer `DC09`. |
 | INSTANCE        | integer | ID der Instanz, die das Skript gestartet hat. |
 | ACCOUNT         | string  | Kontonummer. |
-| FORMAT          | string  | `SIA-DCS` oder `ADM-CID`. |
-| CODE            | string  | Code des Ereignisses, z. B. `BA` oder `130`. |
-| QUALIFIER       | string  | Kennzeichen. Contact ID: `1` neues Ereignis oder Unscharf, `3` Rückstellung oder Scharf, `6` Zustand besteht weiterhin. SIA-DCS: `N` neues Ereignis, `O` nachgemeldetes Ereignis. |
+| FORMAT          | string  | `SIA-DCS`, `ADM-CID` oder `VDS`. |
+| CODE            | string  | Code des Ereignisses, z. B. `BA` oder `130`. VdS 2465: Meldungsart ohne das Kennzeichen der Rückstellung als zwei Hex-Zeichen, z. B. `22` für Einbruch. |
+| QUALIFIER       | string  | Kennzeichen. Contact ID: `1` neues Ereignis oder Unscharf, `3` Rückstellung oder Scharf, `6` Zustand besteht weiterhin. SIA-DCS: `N` neues Ereignis, `O` nachgemeldetes Ereignis. VdS 2465: `N` neues Ereignis, `R` Rückstellung. |
 | AREA            | integer | Bereich, `0` wenn die Meldung keinen nennt. |
 | ZONE            | integer | Zone, `0` wenn die Meldung keine nennt. |
 | TEXT            | string  | Klartext zum Code, wie in der Variable `Letzte Meldung`. |
@@ -120,7 +153,7 @@ Das Skript erhält diese Felder in `$_IPS`:
 | ENCRYPTED       | boolean | Die Meldung war verschlüsselt. |
 | CLIENT_IP       | string  | Adresse des Absenders. |
 | VERIFICATION    | string  | Zusatzdaten `V`, leer wenn nicht enthalten. |
-| EXTENDED_DATA   | string  | Alle Zusatzdaten als JSON-Objekt, Kennbuchstabe => Wert, z. B. `{"V":"https://…","M":"0026B9E4268B"}`. Ohne Zusatzdaten `{}`. |
+| EXTENDED_DATA   | string  | Alle Zusatzdaten als JSON-Objekt, Kennbuchstabe => Wert, z. B. `{"V":"https://…","M":"0026B9E4268B"}`. Ohne Zusatzdaten `{}`. VdS 2465: weitere Angaben der Meldung mit ihrem Namen, z. B. `Device`, `AddressExtension` und `MessageType`. |
 
 Beispiel: Link aus den Verifikationsdaten bei einem Einbruchalarm in eine eigene Variable schreiben.
 
@@ -144,7 +177,7 @@ Im unteren Bereich des Formulars lädt der Button „Diagnosedaten herunterladen
 
 Die Datei enthält:  
 
-* die Konfiguration (Konto, Bereiche, Zonen, Überwachungszeit) und die Werte der Statusvariablen  
+* die Konfiguration (Konto, Bereiche, Zonen, Ausgänge, Überwachungszeit) und die Werte der Statusvariablen  
 * die letzten 50 Meldungen mit Rohdaten, Code, Kennzeichen, Bereich, Zone, dem Text der Alarmzentrale, der erkannten Wirkung und den danach anstehenden Ereignissen  
 * Anzahl und Zeitpunkt der Lebenszeichen  
 
@@ -166,6 +199,7 @@ Die Daten liegen nur im Arbeitsspeicher und beginnen nach einem Neustart von Sym
 | AC_LOSS       | Netzausfall                   | boolean | Die Alarmzentrale meldet den Ausfall der Netzspannung. |
 | LOW_BATTERY   | Akku schwach                  | boolean | Die Alarmzentrale meldet einen schwachen Akku. |
 | ZONE_*n*      | Zone *n* bzw. Name            | boolean | Ruhe oder Ausgelöst: Ein Alarm, eine Sabotage oder eine Störung dieser Zone steht an. |
+| OUTPUT_*n*    | Ausgang *n* bzw. Name         | boolean | Schaltausgang des Geräts, schaltbar (nur VdS 2465). |
 | LAST_CODE     | Code der letzten Meldung      | string  | SIA-DCS-Code (z. B. `BA`) oder Contact-ID-Code (z. B. `130`). |
 | LAST_TEXT     | Letzte Meldung                | string  | Klartext zum Code, z. B. „Einbruchalarm“. |
 | LAST_ZONE     | Zone der letzten Meldung      | integer | |
@@ -181,7 +215,13 @@ So entsteht der Zustand:
 - Ein Alarm steht an, bis die Alarmzentrale seine Rückstellung meldet, der Bereich unscharf geschaltet wird oder die Alarmzentrale den Abbruch des Alarms meldet. Manche Alarme kennen im Protokoll keine Rückstellung, sie enden erst mit dem Unscharfschalten.
 - Sabotage, Störung, Netzausfall und schwacher Akku enden nur durch die Rückstellung, die die Alarmzentrale meldet.
 - Meldungen, die keinen Zustand ändern (z. B. Testmeldung, Uhrzeit geändert, Zone gesperrt), erscheinen nur in der letzten Meldung.
-- Codes, die die Library nicht kennt, erscheinen in der letzten Meldung ohne Klartext, außer die Alarmzentrale sendet selbst einen Text mit (nur SIA-DCS).
+- Codes, die die Library nicht kennt, erscheinen in der letzten Meldung ohne Klartext, außer die Alarmzentrale sendet selbst einen Text mit (SIA-DCS und VdS 2465).
+
+Besonderheiten bei VdS 2465:
+
+- Scharf und Unscharf kommen von einer Meldelinie. Neben dem Zustand wird deshalb auch die Zone dieser Meldelinie gesetzt und zurückgesetzt.
+- Störungen verschiedener Art ohne eigene Adresse stehen einzeln an, z. B. die Störungen von Übertragungsweg 1 und 2. `Störung` endet erst, wenn alle zurückgestellt sind.
+- Sendet das Gerät einen Blockstatus mit, setzt er die Zonen auf den Stand der Meldelinien und, in der erweiterten Form, die Ausgänge sowie `Akku schwach` und `Netzausfall`. Diese Angaben gelten in beide Richtungen, auch wenn dazu keine eigene Meldung kam.
 
 ## 6. Visualisierung
 
@@ -198,6 +238,33 @@ Die Symbole der Variablen sind Font-Awesome-Symbole. Das WebFront zeigt sie nich
 ## 7. PHP-Befehlsreferenz
 
 ```php
+bool ALARMPANEL_SwitchOutput(int $InstanzID, int $Number, bool $State);
+```
+
+Schaltet einen Schaltausgang des Geräts (nur an einem VdS 2465 Empfänger).  
+`$Number` ist die Nummer des Ausgangs aus der Liste der Ausgänge, `$State` `true` für Ein und `false` für Aus.  
+Die Funktion wartet bis zu 10 Sekunden auf die Quittung des Geräts und liefert `true`, wenn das Gerät den Befehl quittiert hat. Sonst liefert sie `false` und eine Fehlermeldung, z. B. wenn das Gerät nicht verbunden ist oder den Befehl ablehnt.  
+
+```php
+ALARMPANEL_SwitchOutput(12345, 1, true);
+```
+
+```php
+bool ALARMPANEL_RequestOutputState(int $InstanzID, int $Number);
+```
+
+Fragt den Zustand eines Schaltausgangs beim Gerät ab (nur an einem VdS 2465 Empfänger).  
+`$Number` ist die Nummer des Ausgangs aus der Liste der Ausgänge. Ausgänge mit Impuls lassen sich nicht abfragen.  
+`true` bedeutet, dass die Abfrage gesendet wurde. Die Variable des Ausgangs folgt, sobald das Gerät antwortet.  
+
+```php
+bool ALARMPANEL_RequestOutputStates(int $InstanzID);
+```
+
+Fragt den Zustand aller Schaltausgänge der Liste ab, ohne die Ausgänge mit Impuls.  
+`true` bedeutet, dass die Abfragen gesendet wurden.  
+
+```php
 string ALARMPANEL_GetDiagnostics(int $InstanzID);
 ```
 
@@ -208,7 +275,11 @@ Die Funktion ist für den Button „Diagnosedaten herunterladen“ im Formular g
 
 **Grundsätzlich können alle bedienbaren Statusvariablen als Ziel einer [`Aktion`](https://www.symcon.de/service/dokumentation/konzepte/automationen/ablaufplaene/aktionen/) mit `Auf Wert schalten` angesteuert werden, so dass hier keine speziellen Aktionen benutzt werden müssen.**
 
-Die Statusvariablen dieses Moduls sind nicht bedienbar, es gibt keine eigenen Aktionen.
+Bedienbar sind nur die Variablen der Schaltausgänge.
+
+| Aktion                          | Beschreibung |
+| :------------------------------ | :----------- |
+| Zustand eines Ausgangs abfragen | Fragt den Zustand eines Schaltausgangs beim Gerät ab. Zur Auswahl stehen die Ausgänge der Instanz und „Alle Ausgänge“. |
 
 ## 9. Anhang
 

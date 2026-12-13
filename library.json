@@ -2,11 +2,11 @@
     "id": "{2655753D-F80A-43EA-9B70-CDC1E5D18985}",
     "author": "Michael Tröger",
     "name": "Alarm Receiver & Sender (SIA DC-09 / VdS 2465)",
-    "url": "https://github.com/Nall-chan/SIADC09",
+    "url": "https://github.com/Nall-chan/AlarmReceiverSender",
     "compatibility": {
         "version": "9.0"
     },
-    "version": "0.03",
-    "build": 3,
-    "date": 1797103308
+    "version": "0.04",
+    "build": 4,
+    "date": 1797177994
 }
