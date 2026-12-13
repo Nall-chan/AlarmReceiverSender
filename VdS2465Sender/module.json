@@ -1,0 +1,12 @@
+{
+    "id": "{529F64E9-80B5-481D-B71A-5DDB81A3A8E9}",
+    "name": "VdS 2465 Sender",
+    "type": 3,
+    "vendor": "VdS",
+    "aliases": [],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "VDS",
+    "url": "https://github.com/Nall-chan/AlarmReceiverSender"
+}

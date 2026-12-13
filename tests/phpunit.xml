@@ -12,6 +12,7 @@
             <file>AlarmPanelTest.php</file>
             <file>ConfiguratorTest.php</file>
             <file>SenderTest.php</file>
+            <file>VdsSenderTest.php</file>
         </testsuite>
     </testsuites>
     <php>

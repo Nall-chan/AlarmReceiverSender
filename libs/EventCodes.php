@@ -420,15 +420,26 @@ class EventCodes
      */
     public const Vds = [
         '01' => 'Maintenance message',
+        '03' => 'Position change',
+        '04' => 'Checkpoint reported',
         '50' => 'Device message',
         '51' => 'Device shut down',
         '52' => 'Device reset',
         '53' => 'Device restarted',
         '54' => 'Message buffer overflow',
-        '55' => 'System trouble',
         '60' => 'State message',
         '63' => 'Maintenance mode',
-        '64' => 'Day mode'
+        '64' => 'Day mode',
+        '65' => 'Position alarm, unauthorised entry',
+        '66' => 'Position alarm, unauthorised exit'
+    ];
+
+    /**
+     * VdS 2465: Meldungsblock (erstes Hex-Zeichen der Meldungsart) ohne Wirkung auf den Zustand => Text.
+     * Der Block 7xH ist firmenspezifisch, die Bedeutung nennt nur der Text des Geräts.
+     */
+    public const VdsBlocks = [
+        '7' => 'Manufacturer-specific message'
     ];
 
     /**
@@ -449,7 +460,8 @@ class EventCodes
             return [$Text, $Restored];
         }
         if ($Event->Format === MessageType::Vds) {
-            $Text = self::Vds[strtoupper($Event->Code)] ?? null;
+            $Code = strtoupper($Event->Code);
+            $Text = self::Vds[$Code] ?? self::VdsBlocks[substr($Code, 0, 1)] ?? null;
             return ($Text === null) ? null : [$Text, $Event->Qualifier === Event::VdsRestore];
         }
         $Text = self::Sia[$Event->Code] ?? null;
@@ -463,6 +475,6 @@ class EventCodes
      */
     public static function texts(): array
     {
-        return array_values(array_unique(array_merge([self::RestoredText], array_values(self::Sia), array_values(self::Cid), array_values(self::Vds))));
+        return array_values(array_unique(array_merge([self::RestoredText], array_values(self::Sia), array_values(self::Cid), array_values(self::Vds), array_values(self::VdsBlocks))));
     }
 }

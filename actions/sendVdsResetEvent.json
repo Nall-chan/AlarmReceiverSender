@@ -1,0 +1,51 @@
+{
+    "id": "{BD24E8EC-6C58-4800-8DD4-29CC2E5DE392}",
+    "caption": "Send restore",
+    "description": "Sends the restore of the selected message type to the receiver",
+    "category": "target",
+    "form": [
+        "$Options = [];",
+        "foreach (VDS_GetEventCodes($_IPS['TARGET']) as $Entry) {",
+        "    $Options[] = ['caption' => $Entry['Code'] . 'H - ' . $Entry['Text'], 'value' => (string) $Entry['Code']];",
+        "}",
+        "$Form = [];",
+        "$Form[] = [",
+        "    'type' => 'Select',",
+        "    'name' => 'CODE',",
+        "    'caption' => 'Message type',",
+        "    'width' => '400px',",
+        "    'value' => $_IPS['CODE'] ?? ($Options[0]['value'] ?? ''),",
+        "    'options' => $Options",
+        "];",
+        "$Form[] = ['type' => 'NumberSpinner', 'name' => 'AREA', 'caption' => 'Area', 'minimum' => 0, 'maximum' => 15, 'value' => $_IPS['AREA'] ?? 0];",
+        "$Form[] = ['type' => 'NumberSpinner', 'name' => 'ADDRESS', 'caption' => 'Address', 'minimum' => 0, 'maximum' => 255, 'value' => $_IPS['ADDRESS'] ?? 0];",
+        "$Form[] = ['type' => 'ValidationTextBox', 'name' => 'TEXT', 'caption' => 'Text', 'value' => $_IPS['TEXT'] ?? ''];",
+        "return $Form;"
+    ],
+    "action": "VDS_SendResetEvent($_IPS['TARGET'], $_IPS['CODE'], $_IPS['AREA'], $_IPS['ADDRESS'], $_IPS['TEXT']);",
+    "restrictions": {
+        "objectType": [
+            1
+        ],
+        "moduleID": [
+            "{529F64E9-80B5-481D-B71A-5DDB81A3A8E9}"
+        ],
+        "includeEnvironments": [
+            "Default",
+            "TestCommands"
+        ]
+    },
+    "priority": 10,
+    "format": "Send restore {CODE}",
+    "locale": {
+        "de": {
+            "Send restore": "Rückstellung senden",
+            "Sends the restore of the selected message type to the receiver": "Sendet die Rückstellung der gewählten Meldungsart an die Empfangsstelle",
+            "Message type": "Meldungsart",
+            "Area": "Bereich",
+            "Address": "Adresse",
+            "Text": "Text",
+            "Send restore {CODE}": "Sende Rückstellung {CODE}"
+        }
+    }
+}

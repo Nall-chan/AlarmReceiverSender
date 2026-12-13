@@ -27,6 +27,8 @@ class GUID
     public const AlarmPanel = '{30C6F8B8-1772-478A-BCB6-D7345D30EA3D}';
     /** Modul DC09 Sender */
     public const Sender = '{DC4672D7-CDF0-4579-AFED-A47F897A7831}';
+    /** Modul VdS 2465 Sender */
+    public const VdsSender = '{529F64E9-80B5-481D-B71A-5DDB81A3A8E9}';
     /** Modul VdS 2465 Receiver */
     public const VdsReceiver = '{6C5F4FA6-7B7A-4553-AF25-50ED57D92D26}';
     /** Datenfluss Receiver → Kinder (ausgewertete Meldung) */

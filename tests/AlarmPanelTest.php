@@ -495,6 +495,15 @@ class AlarmPanelTest extends TestCase
         $Event->Format = MessageType::SiaDcs;
         $Event->Code = 'QQ';
         $this->assertNull(EventCodes::describe($Event));
+        // VdS 2465: Der Block 7xH ist firmenspezifisch und hat nur einen allgemeinen Text, 55H ist eine Störung.
+        $Event->Format = MessageType::Vds;
+        $Event->Code = '72';
+        $Event->Qualifier = Event::VdsRestore;
+        $this->assertSame(['Manufacturer-specific message', true], EventCodes::describe($Event));
+        $this->assertNull(EventClassifier::classify($Event));
+        $Event->Code = '55';
+        $this->assertNull(EventCodes::describe($Event));
+        $this->assertSame([Category::Trouble, true, 'System trouble restored'], [EventClassifier::classify($Event)->Category, EventClassifier::classify($Event)->Restore, EventClassifier::classify($Event)->Text]);
     }
 
     public function testFormAndLocale(): void

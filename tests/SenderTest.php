@@ -694,7 +694,7 @@ class SenderTest extends TestCase
     public function testActions(): void
     {
         $Files = glob(__DIR__ . '/../actions/*.json');
-        $this->assertCount(3, $Files);
+        $this->assertCount(6, $Files);
         $Ids = [];
         foreach ($Files as $File) {
             $Action = json_decode(file_get_contents($File), true);
@@ -704,7 +704,12 @@ class SenderTest extends TestCase
             // Ohne diese Angabe fehlt die Aktion im Dialog „Instanzfunktionen ausführen“.
             $this->assertSame(['Default', 'TestCommands'], $Action['restrictions']['includeEnvironments'], $File);
             $this->assertSame([1], $Action['restrictions']['objectType']);
-            $this->assertSame([(basename($File) === 'requestOutputState.json') ? GUID::AlarmPanel : GUID::Sender], $Action['restrictions']['moduleID']);
+            $Module = match (basename($File)) {
+                'requestOutputState.json'                                                => GUID::AlarmPanel,
+                'sendVdsEvent.json', 'sendVdsResetEvent.json', 'sendVdsTestMessage.json' => GUID::VdsSender,
+                default                                                                  => GUID::Sender
+            };
+            $this->assertSame([$Module], $Action['restrictions']['moduleID']);
             foreach (['caption', 'description', 'format'] as $Key) {
                 $this->assertArrayHasKey($Action[$Key], $Action['locale']['de'], $File . ' ' . $Key);
             }
@@ -715,7 +720,7 @@ class SenderTest extends TestCase
                 $this->assertArrayHasKey($Caption, $Action['locale']['de'], $File);
             }
         }
-        $this->assertCount(3, array_unique($Ids));
+        $this->assertCount(6, array_unique($Ids));
 
         // Formular und Ausführung der Aktion „Meldung senden“, wie Symcon sie als Skript startet.
         $Action = json_decode(file_get_contents(__DIR__ . '/../actions/sendEvent.json'), true);

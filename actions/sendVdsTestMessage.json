@@ -1,0 +1,28 @@
+{
+    "id": "{84E0A1D1-0DF6-41F9-B88F-0C1630FC391B}",
+    "caption": "Send test message",
+    "description": "Sends a test message to the receiver",
+    "category": "target",
+    "form": [],
+    "action": "VDS_SendTestMessage($_IPS['TARGET']);",
+    "restrictions": {
+        "objectType": [
+            1
+        ],
+        "moduleID": [
+            "{529F64E9-80B5-481D-B71A-5DDB81A3A8E9}"
+        ],
+        "includeEnvironments": [
+            "Default",
+            "TestCommands"
+        ]
+    },
+    "priority": 5,
+    "format": "Send test message",
+    "locale": {
+        "de": {
+            "Send test message": "Testmeldung senden",
+            "Sends a test message to the receiver": "Sendet eine Testmeldung an die Empfangsstelle"
+        }
+    }
+}

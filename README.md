@@ -39,14 +39,15 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 * Über VdS 2465: Schalten der Schaltausgänge der Geräte (Fernschalten), Abfrage ihres Zustands und Auswertung eines angehängten Blockstatus (Meldelinien, Schaltausgänge, Akku und Netz).  
 * Je Alarmzentrale (Konto) eine Instanz mit Zustand je Bereich, Alarm, Sabotage, Störung, Netzausfall, Akku, Zonen, letzter Meldung und Überwachung der Verbindung.  
 * Konfigurator zum Anlegen der Instanzen für die Konten bzw. Geräte eines Empfängers.  
-* Senden eigener Meldungen (SIA-DCS oder Contact ID) an einen Empfänger, per Aktion, per PHP-Befehl oder wenn eine Variable einen bestimmten Wert annimmt, mit Quittung, Wiederholungen, Lebenszeichen und zyklischer Testmeldung.  
+* Senden eigener Meldungen nach SIA DC-09 (SIA-DCS oder Contact ID) an einen Empfänger, per Aktion, per PHP-Befehl oder wenn eine Variable einen bestimmten Wert annimmt, mit Quittung, Wiederholungen, Lebenszeichen und zyklischer Testmeldung.  
+* Senden eigener Meldungen nach VdS 2465 über TCP/IP an eine Empfangsstelle (bedarfsgesteuerte Verbindung, unverschlüsselt oder AES-128), auf dieselben Arten, mit Quittung, Wiederholungen, Lebenszeichen und zyklischer Testmeldung.  
 
 ### Vorbemerkungen
 
 #### Zur Library
 
 * Über SIA DC-09 kommen nur Meldungen, eine Steuerung ist nicht möglich. Über VdS 2465 lassen sich die Schaltausgänge schalten, die im Gerät dafür freigegeben sind. Scharf- und Unscharfschalten geht damit nur, wenn das Gerät dafür einen solchen Ausgang hat.  
-* Der [DC09 Sender](DC09Sender/README.md) ist keine zertifizierte Alarmübertragung nach EN 50136, der [VdS 2465 Empfänger](VdS2465Receiver/README.md) keine zertifizierte Alarmempfangsstelle.  
+* Der [DC09 Sender](DC09Sender/README.md) und der [VdS 2465 Sender](VdS2465Sender/README.md) sind keine zertifizierte Alarmübertragung nach EN 50136, der [VdS 2465 Empfänger](VdS2465Receiver/README.md) ist keine zertifizierte Alarmempfangsstelle.  
 * Die Protokolle melden Ereignisse, keinen Zustand. Die Library leitet den Zustand aus den Ereignissen ab (z. B. Alarm und Rückstellung, Scharf und Unscharf). Bis die Alarmzentrale das erste passende Ereignis meldet, ist der Zustand unbekannt.  
 * Zonen und Bereiche kommen als Nummern. Die Namen werden in der Instanz der Alarmzentrale gepflegt.  
 * **Diese Library ersetzt keine Aufschaltung auf eine Notruf- und Serviceleitstelle.**  
@@ -90,7 +91,10 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
   Zustand einer Alarmzentrale (eines Kontos): Bereiche, Alarm, Sabotage, Störung, Zonen und letzte Meldung, über VdS 2465 auch schaltbare Ausgänge.  
 
 - __DC09 Sender__ ([Dokumentation](DC09Sender/README.md))  
-  Sendet Meldungen aus Symcon an einen Empfänger, per Aktion, per PHP-Befehl oder wenn eine Variable einen bestimmten Wert annimmt, auf Wunsch mit Lebenszeichen und zyklischer Testmeldung.  
+  Sendet Meldungen nach SIA DC-09 aus Symcon an einen Empfänger, per Aktion, per PHP-Befehl oder wenn eine Variable einen bestimmten Wert annimmt, auf Wunsch mit Lebenszeichen und zyklischer Testmeldung.  
+
+- __VdS 2465 Sender__ ([Dokumentation](VdS2465Sender/README.md))  
+  Sendet Meldungen nach VdS 2465 aus Symcon an eine Empfangsstelle, über eine eigene Verbindung je Meldung, per Aktion, per PHP-Befehl oder wenn eine Variable einen bestimmten Wert annimmt, auf Wunsch mit Lebenszeichen und zyklischer Testmeldung.  
 
 ## 5. Anhang
 
@@ -103,8 +107,19 @@ Empfängt Meldungen von Alarmzentralen (Einbruchmeldeanlagen) und Übertragungsg
 | Alarm Panel Configurator | Konfigurator | {5E0EA399-4F55-429F-811B-B85AD3A53F3F} |
 | Alarm Panel | Gerät | {30C6F8B8-1772-478A-BCB6-D7345D30EA3D} |
 | DC09 Sender | Gerät | {DC4672D7-CDF0-4579-AFED-A47F897A7831} |
+| VdS 2465 Sender | Gerät | {529F64E9-80B5-481D-B71A-5DDB81A3A8E9} |
 
 ### 2. Changelog
+
+**Version 0.90:**  
+
+**Neue Module**  
+- [VdS 2465 Sender](VdS2465Sender/README.md): sendet Meldungen nach VdS 2465 über TCP/IP an eine Empfangsstelle (bedarfsgesteuerte Verbindung, unverschlüsselt oder AES-128), per Aktion, per PHP-Befehl oder wenn eine Variable einen bestimmten Wert annimmt; auf Wunsch mit Lebenszeichen und zyklischer Testmeldung  
+
+**Geändertes Verhalten**  
+- VdS 2465: Die Meldungsart 55H (Systemstörung) setzt jetzt die Variable „Störung“ und wird mit der Rückstellung wieder aufgehoben.  
+- VdS 2465: Weitere Meldungsarten haben einen eigenen Text statt des allgemeinen Textes ihres Blocks (14H, 15H, 25H bis 28H, 2FH, 3CH bis 3FH, Notruf 1 bis 4, 03H, 04H, 65H, 66H).  
+- VdS 2465: Meldungsarten des firmenspezifischen Blocks 7xH erscheinen als „Herstellerspezifische Meldung“ zusammen mit dem Text des Geräts.  
 
 **Version 0.04:**  
 

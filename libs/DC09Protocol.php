@@ -18,3 +18,4 @@ require_once __DIR__ . '/DC09Constants.php';
 require_once __DIR__ . '/EventClassifier.php';
 require_once __DIR__ . '/EventCodes.php';
 require_once __DIR__ . '/PanelText.php';
+require_once __DIR__ . '/SenderTools.php';

@@ -19,6 +19,7 @@ use SIADC09\FrameSplitter;
 use SIADC09\KeyFormat;
 use SIADC09\MessageType;
 use SIADC09\ProtocolException;
+use SIADC09\SenderTools;
 
 /**
  * DC09 Sender: sendet Meldungen nach ANSI/SIA DC-09 (SIA-DCS oder Contact ID) per TCP oder UDP an einen Empfänger.
@@ -515,21 +516,7 @@ class DC09Sender extends IPSModuleStrict
      */
     private static function NextTestDelay(int $Interval, int $StartSeconds, int $Now): int
     {
-        $StartSeconds = max(0, min(86399, $StartSeconds));
-        $Hour = intdiv($StartSeconds, 3600);
-        $Minute = intdiv($StartSeconds % 3600, 60);
-        $Second = $StartSeconds % 60;
-        // Letzte Startzeit, die nicht in der Zukunft liegt (heute oder gestern), und die darauf folgende.
-        // mktime rechnet in Ortszeit, die Umstellung der Sommerzeit ist damit berücksichtigt.
-        $Anchor = mktime($Hour, $Minute, $Second, (int) date('n', $Now), (int) date('j', $Now), (int) date('Y', $Now));
-        $Offset = 0;
-        if ($Anchor > $Now) {
-            $Offset = -1;
-            $Anchor = mktime($Hour, $Minute, $Second, (int) date('n', $Now), (int) date('j', $Now) - 1, (int) date('Y', $Now));
-        }
-        $NextAnchor = mktime($Hour, $Minute, $Second, (int) date('n', $Now), (int) date('j', $Now) + $Offset + 1, (int) date('Y', $Now));
-        $Next = $Anchor + (intdiv($Now - $Anchor, $Interval) + 1) * $Interval;
-        return max(1, min($Next, $NextAnchor) - $Now);
+        return SenderTools::nextTestDelay($Interval, $StartSeconds, $Now);
     }
 
     /**
@@ -555,18 +542,7 @@ class DC09Sender extends IPSModuleStrict
      */
     private static function Matches(mixed $Value, mixed $Target, int $VariableType): bool
     {
-        if (($Value === null) || is_array($Value) || is_array($Target)) {
-            return false;
-        }
-        switch ($VariableType) {
-            case VARIABLETYPE_BOOLEAN:
-                return (bool) $Value === (bool) $Target;
-            case VARIABLETYPE_INTEGER:
-                return is_numeric($Value) && is_numeric($Target) && ((int) $Value === (int) $Target);
-            case VARIABLETYPE_FLOAT:
-                return is_numeric($Value) && is_numeric($Target) && (abs((float) $Value - (float) $Target) < 0.000001);
-        }
-        return (string) $Value === (string) $Target;
+        return SenderTools::matches($Value, $Target, $VariableType);
     }
 
     /**
@@ -576,18 +552,7 @@ class DC09Sender extends IPSModuleStrict
      */
     private static function ConditionVariables(string $Condition): array
     {
-        $Variables = [];
-        $List = json_decode($Condition, true);
-        foreach (is_array($List) ? $List : [] as $Entry) {
-            foreach ($Entry['rules']['variable'] ?? [] as $Rule) {
-                $Variables[] = (int) ($Rule['variableID'] ?? 0);
-                if ((int) ($Rule['type'] ?? 0) === 1) {
-                    // Vergleich mit dem Wert einer anderen Variable
-                    $Variables[] = (int) ($Rule['value'] ?? 0);
-                }
-            }
-        }
-        return array_values(array_unique(array_filter($Variables, fn (int $VariableID): bool => $VariableID >= 10000)));
+        return SenderTools::conditionVariables($Condition);
     }
 
     /**
