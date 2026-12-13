@@ -402,6 +402,60 @@ class EventClassifier
     ];
 
     /**
+     * VdS 2465: Meldungsart ohne Bit 7 (zwei Hex-Zeichen) => [Wirkung, Text ausgelöst, Text zurückgesetzt, Art des Alarms bzw. Zustand]
+     * Bei Category::Arm bedeutet „ausgelöst“ scharf und „zurückgesetzt“ unscharf.
+     * Die Bedeutung der Meldungsarten folgt VdS 2465, die Texte sind eigene Formulierungen.
+     * Annahme: Die allgemeine Meldung (00) gilt als Alarm, die Art kommt aus der Zone.
+     */
+    public const VdsCodes = [
+        '00' => [Category::Alarm, 'Alarm', 'Alarm restored', AlarmType::None],
+        '02' => [Category::Test, 'Test report', 'Test report'],
+        '10' => [Category::Alarm, 'Fire alarm', 'Fire alarm restored', AlarmType::Fire],
+        '11' => [Category::Alarm, 'Fire alarm (manual call point)', 'Fire alarm (manual call point) restored', AlarmType::Fire],
+        '12' => [Category::Alarm, 'Fire alarm (automatic detector)', 'Fire alarm (automatic detector) restored', AlarmType::Fire],
+        '13' => [Category::Alarm, 'Fire alarm (extinguishing system)', 'Fire alarm (extinguishing system) restored', AlarmType::Fire],
+        '20' => [Category::Alarm, 'Hold-up or burglary alarm', 'Hold-up or burglary alarm restored', AlarmType::Burglary],
+        '21' => [Category::Alarm, 'Panic alarm', 'Panic alarm restored', AlarmType::HoldUp],
+        '22' => [Category::Alarm, 'Burglary alarm', 'Burglary alarm restored', AlarmType::Burglary],
+        '23' => [Category::Tamper, 'Tamper', 'Tamper restored'],
+        '24' => [Category::Alarm, 'Hostage alarm', 'Hostage alarm restored', AlarmType::HoldUp],
+        '30' => [Category::Trouble, 'Trouble', 'Trouble restored'],
+        '31' => [Category::Trouble, 'Primary line trouble', 'Primary line restored'],
+        '32' => [Category::AcLoss, 'Mains failure', 'Mains restored'],
+        '33' => [Category::LowBattery, 'Battery trouble', 'Battery restored'],
+        '34' => [Category::Trouble, 'Communication trouble', 'Communication restored'],
+        '35' => [Category::Trouble, 'Ground fault', 'Ground fault restored'],
+        '36' => [Category::Trouble, 'Test message not received', 'Test message received again'],
+        '37' => [Category::Trouble, 'Power supply trouble', 'Power supply restored'],
+        '38' => [Category::Trouble, 'Messages not transmitted', 'Messages transmitted again'],
+        '39' => [Category::Trouble, 'Transmission path 1 trouble', 'Transmission path 1 restored'],
+        '3A' => [Category::Trouble, 'Transmission path 2 trouble', 'Transmission path 2 restored'],
+        '40' => [Category::Alarm, 'Technical message', 'Technical message restored', AlarmType::Technical],
+        '41' => [Category::Alarm, 'Technical alarm', 'Technical alarm restored', AlarmType::Technical],
+        '48' => [Category::Alarm, 'Emergency alarm', 'Emergency alarm restored', AlarmType::Technical],
+        '49' => [Category::Alarm, 'Emergency alarm', 'Emergency alarm restored', AlarmType::Technical],
+        '4A' => [Category::Alarm, 'Emergency alarm', 'Emergency alarm restored', AlarmType::Technical],
+        '4B' => [Category::Alarm, 'Emergency alarm', 'Emergency alarm restored', AlarmType::Technical],
+        '4C' => [Category::Alarm, 'Emergency alarm', 'Emergency alarm restored', AlarmType::Technical],
+        '4D' => [Category::Trouble, 'Technical trouble', 'Technical trouble restored'],
+        '56' => [Category::Tamper, 'Cover opened', 'Cover closed'],
+        '57' => [Category::LowBattery, 'Battery warning', 'Battery warning restored'],
+        '61' => [Category::Arm, 'Armed', 'Disarmed', ArmState::Armed],
+        '62' => [Category::Arm, 'Partially armed', 'Disarmed', ArmState::Partial]
+    ];
+
+    /**
+     * VdS 2465: Meldungsblock (erstes Hex-Zeichen der Meldungsart) für Meldungsarten, die nicht einzeln in VdsCodes stehen.
+     * So lässt sich auch eine unbekannte Kennung noch als Brand, Einbruch, Störung oder Technik einordnen.
+     */
+    public const VdsBlocks = [
+        '1' => [Category::Alarm, 'Fire alarm', 'Fire alarm restored', AlarmType::Fire],
+        '2' => [Category::Alarm, 'Hold-up or burglary alarm', 'Hold-up or burglary alarm restored', AlarmType::Burglary],
+        '3' => [Category::Trouble, 'Trouble', 'Trouble restored'],
+        '4' => [Category::Alarm, 'Technical message', 'Technical message restored', AlarmType::Technical]
+    ];
+
+    /**
      * SIA-DCS: Gegenstücke, die sich nicht aus dem Aufbau der Tabelle ergeben.
      * Scharf und Unscharf sind eigene Codes ohne Rückstellung; als Gegenstück gilt der Code der gleichen Art
      * (z. B. automatisch scharf => automatisch unscharf). `OR` (unscharf nach Alarm) hat kein Gegenstück.
@@ -434,6 +488,9 @@ class EventClassifier
     {
         if ($Event->Format === MessageType::AdmCid) {
             return self::classifyCid($Event);
+        }
+        if ($Event->Format === MessageType::Vds) {
+            return self::classifyVds($Event);
         }
         $Entry = self::SiaCodes[$Event->Code] ?? null;
         if ($Entry === null) {
@@ -482,11 +539,32 @@ class EventClassifier
     public static function texts(): array
     {
         $Texts = array_column(self::SiaCodes, 1);
-        foreach (self::CidCodes as $Entry) {
+        foreach (array_merge(self::CidCodes, self::VdsCodes, self::VdsBlocks) as $Entry) {
             $Texts[] = $Entry[1];
             $Texts[] = $Entry[2];
         }
         return array_values(array_filter(array_unique($Texts), fn (string $Text): bool => $Text !== ''));
+    }
+
+    private static function classifyVds(Event $Event): ?Classification
+    {
+        $Code = strtoupper($Event->Code);
+        $Entry = self::VdsCodes[$Code] ?? null;
+        // Meldungsarten ohne Wirkung, die EventCodes einzeln kennt, werden nicht über den Meldungsblock eingeordnet.
+        if (($Entry === null) && !isset(EventCodes::Vds[$Code])) {
+            $Entry = self::VdsBlocks[substr($Code, 0, 1)] ?? null;
+        }
+        if ($Entry === null) {
+            return null;
+        }
+        $Restore = $Event->Qualifier === Event::VdsRestore;
+        if ($Entry[0] === Category::Arm) {
+            return new Classification(Category::Arm, $Restore ? $Entry[2] : $Entry[1], false, $Restore ? ArmState::Disarmed : $Entry[3]);
+        }
+        if ($Entry[0] === Category::Test) {
+            $Restore = false;
+        }
+        return new Classification($Entry[0], $Restore ? $Entry[2] : $Entry[1], $Restore, $Entry[3] ?? 0);
     }
 
     private static function classifyCid(Event $Event): ?Classification

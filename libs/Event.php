@@ -19,13 +19,17 @@ class Event
     public const CidRestore = '3';
     /** Kennzeichen Contact ID: Zustand besteht weiterhin. */
     public const CidStatus = '6';
+    /** Kennzeichen VdS 2465: ausgelöst, ein, scharf. */
+    public const VdsNew = 'N';
+    /** Kennzeichen VdS 2465: zurückgesetzt, aus, unscharf (Bit 7 der Meldungsart). */
+    public const VdsRestore = 'R';
 
     private const CidPattern = '/^(\d)([0-9A-F]{3})\s([0-9A-F]{2})\s([0-9A-F]{3})$/';
 
     /** Format der Nutzlast, siehe MessageType (SiaDcs oder AdmCid). */
     public string $Format = '';
 
-    /** Ereigniscode: zwei Buchstaben (SIA-DCS) oder drei Zeichen (Contact ID). */
+    /** Ereigniscode: zwei Buchstaben (SIA-DCS), drei Zeichen (Contact ID) oder die Meldungsart ohne Bit 7 als zwei Hex-Zeichen (VdS 2465). */
     public string $Code = '';
 
     /** Kennzeichen: N/O bei SIA-DCS, 1/3/6 bei Contact ID. */

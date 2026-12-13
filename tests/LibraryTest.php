@@ -17,12 +17,14 @@ class LibraryTest extends TestCaseSymconValidation
     public function testInstanceFunctionsDoNotCollideWithPhp(): void
     {
         $Internal = get_defined_functions()['internal'];
-        foreach (['DC09Receiver', 'DC09AlarmPanel', 'DC09Configurator', 'DC09Sender'] as $Module) {
+        $Modules = ['DC09Receiver' => 'DC09', 'DC09AlarmPanel' => 'DC09', 'DC09Configurator' => 'DC09', 'DC09Sender' => 'DC09', 'VdS2465Receiver' => 'VDS'];
+        foreach ($Modules as $Module => $Prefix) {
+            $this->assertSame($Prefix, json_decode(file_get_contents(__DIR__ . '/../' . $Module . '/module.json'), true)['prefix']);
             $Source = file_get_contents(__DIR__ . '/../' . $Module . '/module.php');
             preg_match_all('/public function (\w+)\(/', $Source, $Matches);
             $this->assertNotEmpty($Matches[1]);
             foreach ($Matches[1] as $Method) {
-                $this->assertNotContains(strtolower('DC09_' . $Method), $Internal, $Method);
+                $this->assertNotContains(strtolower($Prefix . '_' . $Method), $Internal, $Method);
             }
         }
     }

@@ -63,6 +63,9 @@ class DC09Receiver extends IPSModuleStrict
     /** Status: Kontenliste fehlerhaft */
     private const StatusInvalidAccounts = IS_EBASE + 1;
     /** Typ der Verbindung im Server Socket */
+    /** Feste Einstellungen des Server Sockets: ohne SSL (die Geräte senden ohne TLS), Verbindungen nicht protokollieren, Abbrüche nicht als Fehler melden */
+    private const ServerSocketConfiguration = ['UseSSL' => false, 'LogConnections' => false, 'SilenceErrors' => true];
+
     private const SocketData = 0;
     private const SocketConnected = 1;
     private const SocketDisconnected = 2;
@@ -116,7 +119,7 @@ class DC09Receiver extends IPSModuleStrict
             'modules' => [
                 [
                     'moduleID' => GUID::ServerSocket,
-                    'initial'  => ['Open' => true]
+                    'initial'  => ['Open' => true] + self::ServerSocketConfiguration
                 ],
                 [
                     'moduleID' => GUID::UDPSocket,
@@ -124,6 +127,22 @@ class DC09Receiver extends IPSModuleStrict
                 ]
             ]
         ]);
+    }
+
+    /**
+     * GetConfigurationForParent
+     *
+     * Sperrt im Server Socket SSL (aus) sowie die Einstellungen zum Protokollieren von Verbindungen und zum Melden von Abbrüchen:
+     * Die Zentralen bauen je Meldung eine Verbindung auf und wieder ab, das soll das Log nicht füllen.
+     * Der UDP Socket kennt diese Einstellungen nicht.
+     */
+    public function GetConfigurationForParent(): string
+    {
+        $ParentID = IPS_GetInstance($this->InstanceID)['ConnectionID'];
+        if (($ParentID > 0) && IPS_InstanceExists($ParentID) && (IPS_GetInstance($ParentID)['ModuleInfo']['ModuleID'] === GUID::ServerSocket)) {
+            return json_encode(self::ServerSocketConfiguration);
+        }
+        return '{}';
     }
 
     /**

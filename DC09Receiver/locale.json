@@ -18,6 +18,7 @@
             "The account list contains invalid or duplicate entries.": "Die Kontenliste enthält ungültige oder doppelte Einträge.",
             "Account %s: The message could not be decrypted. Check the key.": "Konto %s: Die Meldung konnte nicht entschlüsselt werden. Schlüssel prüfen.",
             "Invalid Ident: %s": "Ungültiger Ident: %s",
+            "This module is not a certified alarm receiving centre and does not replace a connection to an alarm receiving centre.": "Dieses Modul ist keine zertifizierte Alarmempfangsstelle und ersetzt keine Aufschaltung auf eine Notruf- und Serviceleitstelle.",
             "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:"
         }
     }

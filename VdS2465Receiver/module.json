@@ -1,0 +1,19 @@
+{
+    "id": "{6C5F4FA6-7B7A-4553-AF25-50ED57D92D26}",
+    "name": "VdS 2465 Receiver",
+    "type": 2,
+    "vendor": "VdS",
+    "aliases": [],
+    "parentRequirements": [
+        "{C8792760-65CF-4C53-B5C7-A30FCC84FEFE}"
+    ],
+    "childRequirements": [
+        "{3D06594D-EAE0-41A3-AA8E-C3E02A701743}"
+    ],
+    "implemented": [
+        "{7A1272A4-CBDB-46EF-BFC6-DCF4A53D2FC7}",
+        "{834D903F-8E61-405B-A560-63442588F3B4}"
+    ],
+    "prefix": "VDS",
+    "url": "https://github.com/Nall-chan/SIADC09"
+}

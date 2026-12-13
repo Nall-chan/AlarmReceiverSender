@@ -55,6 +55,12 @@ class ReceiverTest extends TestCase
     {
         $this->assertSame(IS_ACTIVE, IPS_GetInstance($this->Receiver)['InstanceStatus']);
         $this->assertSame('TCP 12300', IPS_GetObject($this->Receiver)['ObjectSummary']);
+        // Feste Einstellungen des Server Sockets, auch beim Anlegen über die Konsole
+        $Fixed = ['UseSSL' => false, 'LogConnections' => false, 'SilenceErrors' => true];
+        $this->assertSame($Fixed, json_decode(IPS_GetConfigurationForParent($this->Receiver), true));
+        $Parents = json_decode(IPS\InstanceManager::getInstanceInterface($this->Receiver)->GetCompatibleParents(), true);
+        $this->assertSame(['Open' => true] + $Fixed, $Parents['modules'][0]['initial']);
+        $this->assertSame(['Open' => true, 'BindIP' => '0.0.0.0'], $Parents['modules'][1]['initial']);
     }
 
     public function testUdpParent(): void
@@ -67,6 +73,8 @@ class ReceiverTest extends TestCase
         IPS_ApplyChanges($this->Receiver);
         $this->Socket = $Socket;
         $this->assertSame('UDP 12301', IPS_GetObject($this->Receiver)['ObjectSummary']);
+        // Der UDP Socket bekommt keine festen Einstellungen
+        $this->assertSame('{}', IPS_GetConfigurationForParent($this->Receiver));
 
         // Ein Rahmen je Paket, mit und ohne CR am Ende
         $Raw = FrameBuilder::event(MessageType::SiaDcs, 7, '1111', 'Nri1/BA007');

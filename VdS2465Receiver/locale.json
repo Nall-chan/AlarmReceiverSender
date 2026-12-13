@@ -1,0 +1,27 @@
+{
+    "translations": {
+        "de": {
+            "VdS 2465 Receiver": "VdS 2465 Empfänger",
+            "Receiving station for transmission devices according to VdS 2465 via TCP/IP. The devices connect to the parent server socket, are polled cyclically and their messages are distributed to the Alarm Panel instances.": "Empfangsstelle für Übertragungsgeräte nach VdS 2465 über TCP/IP. Die Geräte verbinden sich mit dem übergeordneten Server Socket, werden zyklisch abgefragt und ihre Meldungen an die Instanzen der Alarmzentralen verteilt.",
+            "This module is not a certified alarm receiving centre and does not replace a connection to an alarm receiving centre.": "Dieses Modul ist keine zertifizierte Alarmempfangsstelle und ersetzt keine Aufschaltung auf eine Notruf- und Serviceleitstelle.",
+            "Poll interval": "Abstand der Abfragen",
+            "seconds": "Sekunden",
+            "A device reports a message with the next poll, so the poll interval is the longest delay of a message.": "Ein Gerät meldet erst mit der nächsten Abfrage, der Abstand der Abfragen ist also die längste Verzögerung einer Meldung.",
+            "Devices": "Geräte",
+            "Ident number": "Identnummer",
+            "Key number": "Schlüsselnummer",
+            "AES key (hexadecimal)": "AES-Schlüssel (hexadezimal)",
+            "The ident number has 1 to 12 digits. Devices without encryption have the key number 0 and no key. Encrypted devices need a unique key number from 1 to 65535 and a key with 32 hexadecimal characters (AES-128).": "Die Identnummer hat 1 bis 12 Ziffern. Geräte ohne Verschlüsselung haben die Schlüsselnummer 0 und keinen Schlüssel. Verschlüsselte Geräte brauchen eine eindeutige Schlüsselnummer von 1 bis 65535 und einen Schlüssel mit 32 Hex-Zeichen (AES-128).",
+            "Connections of devices that are not in the list are closed, their messages are not acknowledged.": "Verbindungen von Geräten, die nicht in der Liste stehen, werden getrennt, ihre Meldungen werden nicht quittiert.",
+            "Download diagnostic data": "Diagnosedaten herunterladen",
+            "The diagnostic data contains the last 50 steps of the connections (received and sent telegrams, evaluated records), the IP addresses of the devices and the device list without the keys. Keys are never included.": "Die Diagnosedaten enthalten die letzten 50 Schritte der Verbindungen (empfangene und gesendete Telegramme, ausgewertete Sätze), die IP-Adressen der Geräte und die Geräteliste ohne die Schlüssel. Schlüssel sind nie enthalten.",
+            "The device list contains invalid or duplicate entries.": "Die Geräteliste enthält ungültige oder doppelte Einträge.",
+            "Account %s: The connection was rejected. Check the device list and the key number.": "Konto %s: Die Verbindung wurde abgewiesen. Geräteliste und Schlüsselnummer prüfen.",
+            "Account %s: The connection was closed (%s).": "Konto %s: Die Verbindung wurde getrennt (%s).",
+            "Invalid Ident: %s": "Ungültiger Ident: %s",
+            "Device %s, key number %d: The telegram could not be decrypted. Check the key.": "Gerät %s, Schlüsselnummer %d: Das Telegramm konnte nicht entschlüsselt werden. Schlüssel prüfen.",
+            "Device %s: Telegram with invalid checksum.": "Gerät %s: Telegramm mit ungültiger Prüfsumme.",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:"
+        }
+    }
+}

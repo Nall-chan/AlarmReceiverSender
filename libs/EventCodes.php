@@ -415,6 +415,23 @@ class EventCodes
     ];
 
     /**
+     * VdS 2465: Meldungsarten ohne Wirkung auf den Zustand, Meldungsart ohne Bit 7 (zwei Hex-Zeichen) => Text.
+     * Die Texte sind eigene Formulierungen.
+     */
+    public const Vds = [
+        '01' => 'Maintenance message',
+        '50' => 'Device message',
+        '51' => 'Device shut down',
+        '52' => 'Device reset',
+        '53' => 'Device restarted',
+        '54' => 'Message buffer overflow',
+        '55' => 'System trouble',
+        '60' => 'State message',
+        '63' => 'Maintenance mode',
+        '64' => 'Day mode'
+    ];
+
+    /**
      * Liefert den Text zu einem Ereignis oder null, wenn der Code nicht in der Tabelle steht.
      *
      * @return array{0: string, 1: bool}|null Text und Kennzeichen „Rückstellung“ (nur Contact ID)
@@ -431,6 +448,10 @@ class EventCodes
             $Restored = ($Event->Qualifier === Event::CidRestore) && (($Code < 400) || ($Code > 499));
             return [$Text, $Restored];
         }
+        if ($Event->Format === MessageType::Vds) {
+            $Text = self::Vds[strtoupper($Event->Code)] ?? null;
+            return ($Text === null) ? null : [$Text, $Event->Qualifier === Event::VdsRestore];
+        }
         $Text = self::Sia[$Event->Code] ?? null;
         return ($Text === null) ? null : [$Text, false];
     }
@@ -442,6 +463,6 @@ class EventCodes
      */
     public static function texts(): array
     {
-        return array_values(array_unique(array_merge([self::RestoredText], array_values(self::Sia), array_values(self::Cid))));
+        return array_values(array_unique(array_merge([self::RestoredText], array_values(self::Sia), array_values(self::Cid), array_values(self::Vds))));
     }
 }

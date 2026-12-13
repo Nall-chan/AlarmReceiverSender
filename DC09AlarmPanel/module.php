@@ -324,7 +324,8 @@ class DC09AlarmPanel extends IPSModuleStrict
                     }
                 }
             }
-            if ($Event->Text !== '') {
+            // Text der Zentrale anhängen, außer er lautet wie der eigene Text (z. B. „Unscharf: Unscharf“).
+            if (($Event->Text !== '') && (mb_strtolower(trim($Event->Text)) !== mb_strtolower($Text))) {
                 $Text = ($Text !== '') ? $Text . ': ' . $Event->Text : $Event->Text;
             }
             $this->SetValue(self::VarLastCode, $Event->Code);

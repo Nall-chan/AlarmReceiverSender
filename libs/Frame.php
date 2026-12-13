@@ -11,6 +11,8 @@ class MessageType
 {
     public const SiaDcs = 'SIA-DCS';
     public const AdmCid = 'ADM-CID';
+    /** Meldung nach VdS 2465 (kommt vom VdS 2465 Receiver, nicht in einem DC-09-Rahmen). */
+    public const Vds = 'VDS';
     /** Lebenszeichen (Supervision), im Rahmen `NULL`. */
     public const Supervision = 'NULL';
     public const Ack = 'ACK';

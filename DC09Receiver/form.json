@@ -5,6 +5,11 @@
             "caption": "Receives messages of alarm panels according to SIA DC-09 via the parent server socket (TCP) or UDP socket and distributes them to the Alarm Panel instances."
         },
         {
+            "type": "Label",
+            "bold": true,
+            "caption": "This module is not a certified alarm receiving centre and does not replace a connection to an alarm receiving centre."
+        },
+        {
             "type": "Select",
             "name": "UnknownAccount",
             "caption": "Response to messages of unknown accounts",
