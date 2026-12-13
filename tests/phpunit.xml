@@ -5,8 +5,10 @@
             <file>LibraryTest.php</file>
             <file>ProtocolTest.php</file>
             <file>VdsProtocolTest.php</file>
+            <file>VdsSecurIpTest.php</file>
             <file>ReceiverTest.php</file>
             <file>VdsReceiverTest.php</file>
+            <file>VdsSecurIpReceiverTest.php</file>
             <file>AlarmPanelTest.php</file>
             <file>ConfiguratorTest.php</file>
             <file>SenderTest.php</file>

@@ -134,6 +134,68 @@
             "caption": "Removing an area or a zone from the lists deletes its variable. The name is only used when the variable is created."
         },
         {
+            "type": "List",
+            "name": "Outputs",
+            "caption": "Outputs (VdS 2465 only)",
+            "rowCount": 4,
+            "add": true,
+            "delete": true,
+            "sort": {
+                "column": "Number",
+                "direction": "ascending"
+            },
+            "columns": [
+                {
+                    "caption": "Number",
+                    "name": "Number",
+                    "width": "150px",
+                    "add": 1,
+                    "edit": {
+                        "type": "NumberSpinner",
+                        "minimum": 1,
+                        "maximum": 65535
+                    }
+                },
+                {
+                    "caption": "Name",
+                    "name": "Name",
+                    "width": "auto",
+                    "add": "",
+                    "edit": {
+                        "type": "ValidationTextBox"
+                    }
+                },
+                {
+                    "caption": "Pulse",
+                    "name": "Pulse",
+                    "width": "100px",
+                    "add": false,
+                    "edit": {
+                        "type": "CheckBox"
+                    }
+                },
+                {
+                    "caption": "Query interval (s)",
+                    "name": "Interval",
+                    "width": "170px",
+                    "add": 60,
+                    "edit": {
+                        "type": "NumberSpinner",
+                        "minimum": 0,
+                        "maximum": 86400
+                    }
+                }
+            ]
+        },
+        {
+            "type": "Label",
+            "caption": "Each output gets a switchable variable for a switching output of the device (remote switching). The number is the number of the output in the device. The variable follows as soon as the device has acknowledged the command. Set pulse for outputs that drop out by themselves in the device: their variable returns to off right after switching and their state is not queried. Removing an output from the list deletes its variable."
+        },
+        {
+            "type": "Label",
+            "caption": "A device does not necessarily report when an output is switched at the device itself. The query interval states how often the state of an output is queried; with 0 it is only queried after the connection is established. Each query may create an entry in the event log of the device."
+        },
+        {
             "type": "ExpansionPanel",
             "caption": "Expert settings",
             "items": [
@@ -159,6 +221,9 @@
         }
     ],
     "actions": [
+        {
+            "type": "TestCenter"
+        },
         {
             "type": "Button",
             "caption": "Download diagnostic data",

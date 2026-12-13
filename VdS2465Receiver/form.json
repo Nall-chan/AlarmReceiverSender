@@ -10,6 +10,26 @@
             "caption": "This module is not a certified alarm receiving centre and does not replace a connection to an alarm receiving centre."
         },
         {
+            "type": "Select",
+            "name": "Protocol",
+            "caption": "Protocol",
+            "width": "400px",
+            "options": [
+                {
+                    "caption": "VdS 2465 (previous version, e.g. VdS 2465-S2)",
+                    "value": 0
+                },
+                {
+                    "caption": "VdS-SecurIP (VdS 2465-2)",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "type": "Label",
+            "caption": "The receiving station sends the first telegram, so all devices of this receiver must use the same protocol. For both protocols use two receivers with their own server sockets. After changing the protocol, apply the changes before editing the device list."
+        },
+        {
             "type": "NumberSpinner",
             "name": "PollInterval",
             "caption": "Poll interval",
@@ -64,7 +84,14 @@
         },
         {
             "type": "Label",
+            "name": "HintLegacy",
             "caption": "The ident number has 1 to 12 digits. Devices without encryption have the key number 0 and no key. Encrypted devices need a unique key number from 1 to 65535 and a key with 32 hexadecimal characters (AES-128)."
+        },
+        {
+            "type": "Label",
+            "name": "HintSecurIp",
+            "visible": false,
+            "caption": "The identifier has up to 12 hexadecimal characters and is set in the device. It is also the account of the Alarm Panel instance (12 characters, padded with leading zeros). After saving the list, create the INIT_KEY for each device in the section \"VdS-SecurIP: commissioning\" below. Removing a device from the list discards its key."
         },
         {
             "type": "Label",
@@ -72,6 +99,100 @@
         }
     ],
     "actions": [
+        {
+            "type": "ExpansionPanel",
+            "name": "SecurIpPanel",
+            "caption": "VdS-SecurIP: commissioning",
+            "expanded": true,
+            "visible": false,
+            "items": [
+                {
+                    "type": "List",
+                    "name": "SecurIpState",
+                    "caption": "Devices",
+                    "rowCount": 5,
+                    "columns": [
+                        {
+                            "caption": "Identifier",
+                            "name": "Identifier",
+                            "width": "200px",
+                            "add": ""
+                        },
+                        {
+                            "caption": "Key",
+                            "name": "State",
+                            "width": "auto",
+                            "add": ""
+                        },
+                        {
+                            "caption": "Connection",
+                            "name": "Connection",
+                            "width": "200px",
+                            "add": ""
+                        }
+                    ],
+                    "values": []
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "Button",
+                            "name": "SecurIpCreate",
+                            "caption": "Create INIT_KEY",
+                            "onClick": "IPS_RequestAction($id, \"CreateInitKey\", $SecurIpState[\"Identifier\"]);"
+                        },
+                        {
+                            "type": "Button",
+                            "name": "SecurIpRestart",
+                            "caption": "Restart commissioning",
+                            "confirm": "The key of the device is discarded and a new INIT_KEY is created. The device can only connect again after the new INIT_KEY has been entered in it. Continue?",
+                            "onClick": "IPS_RequestAction($id, \"RestartCommissioning\", $SecurIpState[\"Identifier\"]);"
+                        }
+                    ]
+                },
+                {
+                    "type": "Label",
+                    "caption": "Select a device in the list, then create its INIT_KEY. The INIT_KEY is shown only once and must be entered in the device. With its first connection the device receives its own key (commissioning) and disconnects, after that it logs in with this key. The keys are stored in this instance only and are never shown again."
+                },
+                {
+                    "type": "PopupAlert",
+                    "name": "SecurIpPopup",
+                    "visible": false,
+                    "popup": {
+                        "width": "900px",
+                        "items": [
+                            {
+                                "type": "Label",
+                                "name": "SecurIpResult"
+                            },
+                            {
+                                "type": "ValidationTextBox",
+                                "name": "SecurIpKey",
+                                "caption": "INIT_KEY",
+                                "width": "100%",
+                                "value": "",
+                                "visible": false
+                            },
+                            {
+                                "type": "ValidationTextBox",
+                                "name": "SecurIpChecksum",
+                                "caption": "Checksum",
+                                "width": "150px",
+                                "value": "",
+                                "visible": false
+                            },
+                            {
+                                "type": "Label",
+                                "name": "SecurIpHint",
+                                "caption": "Enter this key in the device (the spaces only make it easier to read). Devices that calculate the checksum themselves show it for comparison, otherwise enter it after the key. The key is shown only this once; if it gets lost, restart the commissioning.",
+                                "visible": false
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
         {
             "type": "Button",
             "caption": "Download diagnostic data",

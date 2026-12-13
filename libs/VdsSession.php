@@ -23,6 +23,16 @@ class VdsSessionResult
     public string $Rejected = '';
     /** Schlüsselnummer eines Telegramms mit falscher Prüfsumme (bei Nummern > 0 meist ein falscher Schlüssel), sonst -1. */
     public int $ChecksumErrorKeyNumber = -1;
+    /** VdS-SecurIP: Das Telegramm des Geräts ließ sich mit dem hinterlegten Schlüssel nicht lesen. */
+    public bool $KeyMismatch = false;
+    /** VdS-SecurIP: neuer MASTER_KEY nach der Inbetriebnahme (Bytes, dauerhaft zu speichern, nie ausgeben), sonst leer. */
+    public string $NewMasterKey = '';
+    /** VdS-SecurIP: Das Gerät nutzt die Bytes des Schlüssels in der Reihenfolge der Leitung (zum MASTER_KEY zu speichern). */
+    public bool $KeyDirect = false;
+    /** Die Anmeldung ist in diesem Schritt abgeschlossen (alter Stand: Das Gerät hat seine Identnummer genannt). */
+    public bool $Online = false;
+    /** VdS-SecurIP: Geräteidentifikation aus dem Satz 57H (Device, Serial, Manufacturer, Model, Firmware), sonst null. */
+    public ?array $DeviceInfo = null;
 }
 
 /**
@@ -49,6 +59,8 @@ class VdsSession
     private const WindowSize = "\x01";
     /** Abfragen ohne Pause nach einem Service Request des Geräts. */
     private const FastPollsAfterServiceRequest = 5;
+    /** Abfragen ohne Pause nach eigenen Sätzen (Schaltbefehl, Statusabfrage). */
+    private const FastPollsAfterQueue = 3;
 
     /** Pause zwischen zwei Abfragen in Sekunden. */
     public float $PollInterval;
@@ -229,6 +241,26 @@ class VdsSession
     public function queue(array $Records): void
     {
         $this->Queue[] = VdsRecordParser::build($Records);
+        // Danach ohne Pause abfragen, damit die Antwort des Geräts (Quittung, Status) sofort kommt.
+        $this->FastPolls = max($this->FastPolls, self::FastPollsAfterQueue);
+    }
+
+    /**
+     * Zieht die nächste Abfrage vor, wenn gerade keine Antwort aussteht. Danach tick() aufrufen.
+     */
+    public function hurry(float $Now): void
+    {
+        if ($this->NextPoll > 0) {
+            $this->NextPoll = $Now;
+        }
+    }
+
+    /**
+     * Wahr, sobald das Gerät seine Identnummer genannt hat und Sätze annehmen kann.
+     */
+    public function isOnline(): bool
+    {
+        return ($this->Phase === self::PhaseRunning) && ($this->IdentNumber !== '');
     }
 
     private function handleFrame(string $Raw, float $Now, VdsSessionResult $Result): void
@@ -312,6 +344,7 @@ class VdsSession
             return true;
         }
         // Erst die Identnummer lesen und prüfen, dann quittieren.
+        $Known = $this->IdentNumber !== '';
         foreach ($Records as $Record) {
             if ($Record->Type === VdsRecordType::IdentNumber) {
                 $this->IdentNumber = $Record->toIdentNumber();
@@ -341,6 +374,11 @@ class VdsSession
                 case VdsRecordType::Message:
                     $Answer[] = VdsRecord::acknowledge($Record);
                     break;
+                case VdsRecordType::Status:
+                    // Antwort auf eine Zustandsabfrage: wie eine Meldung quittieren. Die Richtlinie verlangt das nicht; ein Gerät
+                    // trennte bei VdS-SecurIP aber rund 25 s nach seiner Antwort, wenn nur weiter abgefragt wurde. Im alten Stand ungeprüft.
+                    $Answer[] = VdsRecord::acknowledge($Record);
+                    break;
                 case VdsRecordType::TestMessage:
                     $Answer[] = VdsRecord::testAcknowledge();
                     $Answer[] = VdsRecord::dateTime(time());
@@ -358,6 +396,10 @@ class VdsSession
             array_unshift($this->Queue, VdsRecordParser::build($Answer));
         }
         $Result->Telegrams[] = new VdsTelegram($Records, $this->IdentNumber, $Frame->KeyNumber);
+        if (!$Known && ($this->IdentNumber !== '')) {
+            // Erstes Telegramm mit Identnummer: Ab jetzt ist bekannt, welches Gerät verbunden ist.
+            $Result->Online = true;
+        }
         return true;
     }
 

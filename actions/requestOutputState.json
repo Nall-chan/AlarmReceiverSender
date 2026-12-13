@@ -1,0 +1,51 @@
+{
+    "id": "{65EB71E1-FCD7-4A54-BADB-2DCCF12F7AB5}",
+    "caption": "Query output state",
+    "description": "Queries the state of an output at the device (VdS 2465 only)",
+    "category": "target",
+    "form": [
+        "$Outputs = [];",
+        "foreach (IPS_GetChildrenIDs($_IPS['TARGET']) as $ChildID) {",
+        "    if (preg_match('/^OUTPUT_([0-9]+)$/', IPS_GetObject($ChildID)['ObjectIdent'], $Match)) {",
+        "        $Outputs[(int) $Match[1]] = IPS_GetName($ChildID);",
+        "    }",
+        "}",
+        "ksort($Outputs);",
+        "$Options = [['caption' => 'All outputs', 'value' => 0]];",
+        "foreach ($Outputs as $Number => $Name) {",
+        "    $Options[] = ['caption' => $Number . ' - ' . $Name, 'value' => $Number];",
+        "}",
+        "return [[",
+        "    'type' => 'Select',",
+        "    'name' => 'NUMBER',",
+        "    'caption' => 'Output',",
+        "    'width' => '400px',",
+        "    'value' => (int) ($_IPS['NUMBER'] ?? 0),",
+        "    'options' => $Options",
+        "]];"
+    ],
+    "action": "if ($_IPS['NUMBER'] > 0) { DC09_RequestOutputState($_IPS['TARGET'], $_IPS['NUMBER']); } else { DC09_RequestOutputStates($_IPS['TARGET']); }",
+    "restrictions": {
+        "objectType": [
+            1
+        ],
+        "moduleID": [
+            "{30C6F8B8-1772-478A-BCB6-D7345D30EA3D}"
+        ],
+        "includeEnvironments": [
+            "Default",
+            "TestCommands"
+        ]
+    },
+    "priority": 10,
+    "format": "Query the state of output {NUMBER}",
+    "locale": {
+        "de": {
+            "Query output state": "Zustand eines Ausgangs abfragen",
+            "Queries the state of an output at the device (VdS 2465 only)": "Fragt den Zustand eines Ausgangs beim Gerät ab (nur VdS 2465)",
+            "All outputs": "Alle Ausgänge",
+            "Output": "Ausgang",
+            "Query the state of output {NUMBER}": "Frage den Zustand von Ausgang {NUMBER} ab"
+        }
+    }
+}

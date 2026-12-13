@@ -74,6 +74,12 @@ class Field
     public const Events = 'Events';
     /** Adresse des Absenders */
     public const ClientIP = 'ClientIP';
+    /** Wahr in der ersten Meldung einer neuen Verbindung (nur VdS 2465) */
+    public const Connected = 'Connected';
+    /** Zustände von Schaltausgängen (nur VdS 2465): Liste mit Number und On */
+    public const Outputs = 'Outputs';
+    public const OutputNumber = 'Number';
+    public const OutputOn = 'On';
 }
 
 /**
@@ -83,6 +89,16 @@ class ReceiverFunction
 {
     /** Liste der eingerichteten und der gesehenen Konten */
     public const GetAccounts = 'GetAccounts';
+    /** Schaltausgang des Geräts schalten (nur VdS 2465): Account, Number, State; Antwort Success und Error (übersetzt) */
+    public const SwitchOutput = 'SwitchOutput';
+    /** Zustand von Schaltausgängen abfragen (nur VdS 2465): Account, Numbers; die Zustände kommen als Meldung mit dem Feld Outputs */
+    public const QueryOutputs = 'QueryOutputs';
+    /** Felder der Anfragen und Antworten */
+    public const Number = 'Number';
+    public const Numbers = 'Numbers';
+    public const State = 'State';
+    public const Success = 'Success';
+    public const Error = 'Error';
 }
 
 /**

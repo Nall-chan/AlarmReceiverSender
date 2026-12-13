@@ -20,6 +20,10 @@ class VdsDevice
     public int $Errors = 0;
     /** @var VdsRecord[][] Sätze aller empfangenen Datentelegramme */
     public array $Received = [];
+    /** @var array<int, bool> Zustand der Schaltausgänge (Nummer => ein); nur diese Ausgänge gibt es */
+    public array $Outputs = [];
+    /** @var int[] Ausgänge, die sich nicht fernschalten lassen */
+    public array $LockedOutputs = [];
 
     private string $Key;
     private int $Tc;
@@ -121,7 +125,9 @@ class VdsDevice
             if ($Frame->Ik === VdsIk::Poll) {
                 $this->Polls++;
             } elseif ($Frame->Ik === VdsIk::Data) {
-                $this->Received[] = VdsRecordParser::parse($Frame->Payload);
+                $Records = VdsRecordParser::parse($Frame->Payload);
+                $this->Received[] = $Records;
+                $this->handleOutputs($Records);
             }
             $Answer .= (count($this->Queue) > 0) ? $this->frame(VdsIk::Data, array_shift($this->Queue)) : $this->frame(VdsIk::Poll);
         }
@@ -136,6 +142,41 @@ class VdsDevice
     {
         $Frame = new VdsFrameS2(VdsIk::ServiceRequest, $this->Tc - 1, $this->TcReceived + 1, '', $this->KeyNumber);
         return $Frame->build($this->Key);
+    }
+
+    /**
+     * Schaltbefehle (Satz 02H mit Adresserweiterung 02H) und Zustandsabfragen (Satz 10H): Die Antwort geht mit dem nächsten Telegramm raus.
+     *
+     * @param VdsRecord[] $Records
+     */
+    private function handleOutputs(array $Records): void
+    {
+        foreach ($Records as $Record) {
+            if ($Record->Type === VdsRecordType::Message) {
+                $Message = $Record->toMessage();
+                if (!$Message->isOutput()) {
+                    continue;
+                }
+                if (!isset($this->Outputs[$Message->Address])) {
+                    $Answer = VdsRecord::error(VdsAckCode::UnknownAddress);
+                } elseif (in_array($Message->Address, $this->LockedOutputs, true)) {
+                    $Answer = VdsRecord::error(VdsAckCode::FunctionNotPossible);
+                } else {
+                    $this->Outputs[$Message->Address] = !$Message->isRestore();
+                    $Answer = VdsRecord::acknowledge($Record);
+                }
+                array_unshift($this->Queue, VdsRecordParser::build([$Answer, VdsRecord::identNumber($this->IdentNumber)]));
+            } elseif ($Record->Type === VdsRecordType::Query) {
+                $Target = $Record->toStatusQuery();
+                if (($Target === null) || !$Target->isOutput()) {
+                    continue;
+                }
+                $Answer = isset($this->Outputs[$Target->Address])
+                    ? VdsRecord::message(VdsMessage::output($Target->Address, $this->Outputs[$Target->Address]), VdsRecordType::Status)
+                    : VdsRecord::error(VdsAckCode::UnknownAddress);
+                array_unshift($this->Queue, VdsRecordParser::build([$Answer, VdsRecord::identNumber($this->IdentNumber)]));
+            }
+        }
     }
 
     private function frame(int $Ik, string $Payload = ''): string

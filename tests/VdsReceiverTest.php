@@ -70,6 +70,8 @@ class VdsReceiverTest extends TestCase
     public function tearDown(): void
     {
         VdS2465Receiver::$Clock = null;
+        VdS2465Receiver::$Idle = null;
+        VdS2465Receiver::$CommandTimeout = 10.0;
         parent::tearDown();
     }
 
@@ -236,6 +238,216 @@ class VdsReceiverTest extends TestCase
         $this->Poll();
         $this->Pump($Device);
         $this->assertSame($this->Translate('Armed') . ': Haus', $this->Value('LAST_TEXT'));
+    }
+
+    /**
+     * Scharf und Unscharf kommen bei VdS 2465 von einer Meldelinie: Die Zone folgt dem Zustand.
+     */
+    public function testArmSetsItsZone(): void
+    {
+        $Device = new VdsDevice('123456', 0, '', 0x100);
+        $Device->queueMessage(new VdsMessage(0x61, 4, 0, 0), 'Haus');
+        $this->Connect();
+        $this->Pump($Device);
+        $this->assertSame(2, $this->Value('STATE'));
+        $this->assertTrue($this->Value('ZONE_4'));
+        $this->assertFalse($this->Value('ALARM'));
+        $Device->queueMessage(new VdsMessage(0xE1, 4, 0, 0), 'Haus');
+        $this->Time += 3.0;
+        $this->Poll();
+        $this->Pump($Device);
+        $this->assertSame(1, $this->Value('STATE'));
+        $this->assertFalse($this->Value('ZONE_4'));
+    }
+
+    /**
+     * Fernschalten: Befehl an das Gerät, die Variable folgt mit der Quittung; Ablehnung und fehlende Antwort gehen an den Aufrufer.
+     */
+    public function testSwitchOutput(): void
+    {
+        $this->ConfigureOutputs();
+        $Device = new VdsDevice('123456', 0, '', 0x100);
+        $Device->Outputs = [5 => false, 6 => true];
+        $Device->LockedOutputs = [6];
+        // Ohne verbundenes Gerät
+        [$Done, $Output] = $this->Switch(5, true);
+        $this->assertFalse($Done);
+        $this->assertStringContainsString('123456', $Output);
+        // Mit der ersten Meldung ist das Gerät bekannt, die Alarmzentrale fragt die Zustände ab.
+        $Device->queueMessage(new VdsMessage(0x53, 0, 0, 0), 'Start');
+        $this->Connect();
+        $this->Pump($Device);
+        $Queries = $Device->received(VdsRecordType::Query);
+        $this->assertCount(2, $Queries);
+        $this->assertSame('0005000220', bin2hex($Queries[0]->Data));
+        // Die Statusmeldungen des Geräts werden quittiert.
+        $Acks = array_values(array_filter($Device->received(VdsRecordType::Acknowledge), fn (VdsRecord $Record): bool => $Record->toMessage()->isOutput()));
+        $this->assertSame(['0005000280', '0006000200'], array_map(fn (VdsRecord $Record): string => bin2hex($Record->Data), $Acks));
+        $this->assertFalse($this->Value('OUTPUT_5'));
+        $this->assertTrue($this->Value('OUTPUT_6'));
+        $this->Dispatched();
+
+        VdS2465Receiver::$Idle = function () use ($Device): void
+        {
+            $this->Pump($Device);
+        };
+        [$Done, $Output] = $this->Switch(5, true);
+        $this->assertSame('', $Output);
+        $this->assertTrue($Done);
+        $this->assertTrue($Device->Outputs[5]);
+        $this->assertTrue($this->Value('OUTPUT_5'));
+        $Commands = array_values(array_filter($Device->received(VdsRecordType::Message), fn (VdsRecord $Record): bool => $Record->toMessage()->isOutput()));
+        $this->assertSame('0005000200', bin2hex($Commands[0]->Data));
+        // Die Quittung ist kein Ereignis.
+        foreach ($this->Dispatched() as $Message) {
+            $this->assertSame([], $Message[Field::Events]);
+        }
+        $this->assertSame('53', $this->Value('LAST_CODE'));
+
+        // Bedienung der Variable
+        IPS_RequestAction($this->Panel, 'OUTPUT_5', false);
+        $this->assertFalse($Device->Outputs[5]);
+        $this->assertFalse($this->Value('OUTPUT_5'));
+        $this->assertSame('0005000280', bin2hex(array_values(array_filter($Device->received(VdsRecordType::Message), fn (VdsRecord $Record): bool => $Record->toMessage()->isOutput()))[1]->Data));
+
+        // Das Gerät lehnt ab: Die Variable bleibt.
+        [$Done, $Output] = $this->Switch(6, false);
+        $this->assertFalse($Done);
+        $this->assertStringContainsString('6', $Output);
+        $this->assertTrue($this->Value('OUTPUT_6'));
+        // Ausgang, den die Liste nicht kennt
+        [$Done, $Output] = $this->Switch(9, true);
+        $this->assertFalse($Done);
+        $this->assertNotSame('', $Output);
+
+        // Das Gerät meldet eine Änderung von sich aus.
+        $Device->queueMessage(VdsMessage::output(5, true), 'Relais');
+        $this->Time += 3.0;
+        $this->Poll();
+        $this->Pump($Device);
+        $this->assertTrue($this->Value('OUTPUT_5'));
+
+        // Keine Antwort des Geräts
+        VdS2465Receiver::$Idle = null;
+        VdS2465Receiver::$CommandTimeout = 0.1;
+        [$Done, $Output] = $this->Switch(5, false);
+        $this->assertFalse($Done);
+        $this->assertNotSame('', $Output);
+        $this->assertTrue($this->Value('OUTPUT_5'));
+    }
+
+    /**
+     * Ausgang mit Impuls: Sein Zustand wird nicht abgefragt, die Variable steht nach dem Schalten wieder auf Aus.
+     */
+    public function testPulseOutput(): void
+    {
+        $Current = json_decode(IPS_GetConfiguration($this->Panel), true);
+        $Current['Outputs'] = json_encode([['Number' => 7, 'Name' => 'Reset', 'Pulse' => true]]);
+        IPS_SetConfiguration($this->Panel, json_encode($Current));
+        IPS_ApplyChanges($this->Panel);
+        $Device = new VdsDevice('123456', 0, '', 0x100);
+        $Device->Outputs = [7 => false];
+        $Device->queueMessage(new VdsMessage(0x53, 0, 0, 0), 'Start');
+        $this->Connect();
+        $this->Pump($Device);
+        $this->assertCount(0, $Device->received(VdsRecordType::Query));
+        VdS2465Receiver::$Idle = function () use ($Device): void
+        {
+            $this->Pump($Device);
+        };
+        [$Done, $Output] = $this->Switch(7, true);
+        $this->assertSame('', $Output);
+        $this->assertTrue($Done);
+        $this->assertTrue($Device->Outputs[7], 'Das Gerät hat den Befehl erhalten');
+        $this->assertFalse($this->Value('OUTPUT_7'));
+        $this->Pump($Device);
+        $this->assertFalse($this->Value('OUTPUT_7'), 'Die Quittung setzt die Variable nicht wieder auf An');
+    }
+
+    public function testQueryOutputs(): void
+    {
+        $Current = json_decode(IPS_GetConfiguration($this->Panel), true);
+        $Current['Outputs'] = json_encode([
+            ['Number' => 5, 'Name' => 'Licht', 'Pulse' => false, 'Interval' => 30],
+            ['Number' => 6, 'Name' => '', 'Pulse' => false, 'Interval' => 0],
+            ['Number' => 7, 'Name' => 'Reset', 'Pulse' => true, 'Interval' => 10]
+        ]);
+        IPS_SetConfiguration($this->Panel, json_encode($Current));
+        IPS_ApplyChanges($this->Panel);
+        $Interface = IPS\InstanceManager::getInstanceInterface($this->Panel);
+        $Timer = fn (): int => (new ReflectionMethod($Interface, 'GetTimerInterval'))->invoke($Interface, 'OutputQuery');
+        // Nur Ausgang 5 wird zyklisch abgefragt (6 hat keinen Abstand, 7 ist ein Impuls).
+        $this->assertSame([5], array_keys($Interface->OutputDue));
+        $this->assertGreaterThanOrEqual(29000, $Timer());
+        $this->assertLessThanOrEqual(30000, $Timer());
+
+        $Device = new VdsDevice('123456', 0, '', 0x100);
+        $Device->Outputs = [5 => true, 6 => false, 7 => false];
+        $Device->queueMessage(new VdsMessage(0x53, 0, 0, 0), 'Start');
+        $this->Connect();
+        $this->Pump($Device);
+        $Count = fn (): int => count($Device->received(VdsRecordType::Query));
+        $this->assertSame(2, $Count(), 'Nach dem Verbindungsaufbau alle Ausgänge ohne Impuls');
+        $this->assertTrue($this->Value('OUTPUT_5'));
+
+        // Timer ohne fälligen Ausgang fragt nichts ab.
+        IPS_RequestAction($this->Panel, 'OutputQuery', true);
+        $this->Pump($Device);
+        $this->assertSame(2, $Count());
+        // Fälliger Ausgang wird abgefragt und neu geplant.
+        $Device->Outputs[5] = false;
+        $Interface->OutputDue = [5 => time() - 1];
+        IPS_RequestAction($this->Panel, 'OutputQuery', true);
+        $this->Pump($Device);
+        $this->assertSame(3, $Count());
+        $this->assertFalse($this->Value('OUTPUT_5'));
+        $this->assertGreaterThan(time(), $Interface->OutputDue[5]);
+
+        // Abfrage von Hand: einzelner Ausgang und alle
+        $Call = function (callable $Function): array
+        {
+            ob_start();
+            try {
+                $Done = $Function();
+            } finally {
+                $Output = trim((string) ob_get_clean());
+            }
+            return [$Done, $Output];
+        };
+        $Device->Outputs[6] = true;
+        $this->assertSame([true, ''], $Call(fn (): bool => DC09_RequestOutputState($this->Panel, 6)));
+        $this->Pump($Device);
+        $this->assertSame(4, $Count());
+        $this->assertTrue($this->Value('OUTPUT_6'));
+        $this->assertSame([true, ''], $Call(fn (): bool => DC09_RequestOutputStates($this->Panel)));
+        $this->Pump($Device);
+        $this->assertSame(6, $Count());
+        [$Done, $Output] = $Call(fn (): bool => DC09_RequestOutputState($this->Panel, 7));
+        $this->assertFalse($Done);
+        $this->assertSame(sprintf($this->Translate('Output %d is a pulse output, its state cannot be queried.'), 7), $Output);
+        [$Done, $Output] = $Call(fn (): bool => DC09_RequestOutputState($this->Panel, 9));
+        $this->assertFalse($Done);
+        $this->assertNotSame('', $Output);
+
+        // Aktion: Auswahl aus den Variablen der Ausgänge, Ausführung wie Symcon sie als Skript startet.
+        $Action = json_decode(file_get_contents(__DIR__ . '/../actions/requestOutputState.json'), true);
+        $BuildForm = function (array $_IPS) use ($Action): array
+        {
+            return eval(implode("\n", $Action['form']));
+        };
+        $Run = function (array $_IPS) use ($Action): void
+        {
+            eval($Action['action']);
+        };
+        $Form = $BuildForm(['TARGET' => $this->Panel, 'NUMBER' => 6]);
+        $this->assertSame([0, 5, 6, 7], array_column($Form[0]['options'], 'value'));
+        $this->assertSame(6, $Form[0]['value']);
+        $Run(['TARGET' => $this->Panel, 'NUMBER' => 5]);
+        $this->Pump($Device);
+        $this->assertSame(7, $Count());
+        $Run(['TARGET' => $this->Panel, 'NUMBER' => 0]);
+        $this->Pump($Device);
+        $this->assertSame(9, $Count());
     }
 
     public function testTestMessageAndFeatures(): void
@@ -442,6 +654,33 @@ class VdsReceiverTest extends TestCase
             $this->assertStringNotContainsString('ColumnKey]', $Call);
             $this->assertStringNotContainsString('$Keys', $Call);
         }
+    }
+
+    /**
+     * Trägt zwei Schaltausgänge in die Alarmzentrale ein.
+     */
+    private function ConfigureOutputs(): void
+    {
+        $Current = json_decode(IPS_GetConfiguration($this->Panel), true);
+        $Current['Outputs'] = json_encode([['Number' => 5, 'Name' => 'Licht'], ['Number' => 6, 'Name' => '']]);
+        IPS_SetConfiguration($this->Panel, json_encode($Current));
+        IPS_ApplyChanges($this->Panel);
+    }
+
+    /**
+     * Schaltet einen Ausgang über die Funktion der Alarmzentrale und liefert Rückgabe und Ausgabe (Fehlermeldung).
+     *
+     * @return array{0: bool, 1: string}
+     */
+    private function Switch(int $Number, bool $State): array
+    {
+        ob_start();
+        try {
+            $Done = DC09_SwitchOutput($this->Panel, $Number, $State);
+        } finally {
+            $Output = trim((string) ob_get_clean());
+        }
+        return [$Done, $Output];
     }
 
     private function Configure(array $Config): void

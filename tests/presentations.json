@@ -41,5 +41,18 @@
             "TIME": {"type": 1, "values": [0, 1, 2]}
         },
         "groups": []
+    },
+    "{60AE6B26-B3E2-BDB1-A3A1-BE232940664B}": {
+        "caption": "Switch",
+        "variableType": [0],
+        "presentationParameters": {
+            "GLOW_COLOR": {"type": 1},
+            "GLOW_INTENSITY": {"type": 1},
+            "ICON_FALSE": {"type": 3},
+            "ICON_TRUE": {"type": 3},
+            "USAGE_TYPE": {"type": 1, "values": [0, 1, 2]},
+            "USE_ICON_FALSE": {"type": 0}
+        },
+        "groups": []
     }
 }

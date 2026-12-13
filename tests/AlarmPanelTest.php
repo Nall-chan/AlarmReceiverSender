@@ -65,8 +65,9 @@ class AlarmPanelTest extends TestCase
     {
         // Ohne Bereiche entsteht zusätzlich der Gesamtzustand, danach kommen Bereiche und Zonen wieder dazu.
         $this->Configure(['Areas' => '[]']);
-        $this->Configure(['Areas' => json_encode(self::Areas)]);
+        $this->Configure(['Areas' => json_encode(self::Areas), 'Outputs' => json_encode([['Number' => 3, 'Name' => '']])]);
         $Checked = $this->assertPresentationParameters($this->Panel);
+        $this->assertContains('OUTPUT_3', $Checked);
         foreach (['STATE', 'AREA_1', 'AREA_2', 'ALARM', 'ALARM_TYPE', 'TAMPER', 'TROUBLE', 'AC_LOSS', 'LOW_BATTERY', 'ZONE_7', 'ZONE_8', 'LAST_CODE', 'LAST_TEXT', 'LAST_ZONE', 'LAST_AREA', 'LAST_TIME', 'RAW', 'PANEL_TEXT', 'CONNECTION'] as $Ident) {
             $this->assertContains($Ident, $Checked);
         }
@@ -583,7 +584,9 @@ class AlarmPanelTest extends TestCase
     public function testDiagnosticsButton(): void
     {
         $Form = json_decode(file_get_contents(__DIR__ . '/../DC09AlarmPanel/form.json'), true);
-        $Button = $Form['actions'][0];
+        // Erstes Element ist das Testcenter, danach folgt der Button der Diagnosedaten.
+        $this->assertSame('TestCenter', $Form['actions'][0]['type']);
+        $Button = $Form['actions'][1];
         $this->assertSame('Button', $Button['type']);
         $this->assertSame('echo DC09_GetDiagnostics($id);', $Button['onClick']);
         $this->assertStringEndsWith('.json', $Button['download']);

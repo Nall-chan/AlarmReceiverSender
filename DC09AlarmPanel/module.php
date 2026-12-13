@@ -20,6 +20,7 @@ use SIADC09\Field;
 use SIADC09\GUID;
 use SIADC09\MessageType;
 use SIADC09\PanelText;
+use SIADC09\ReceiverFunction;
 
 /**
  * DC09 Alarm Panel: bildet eine Alarmzentrale (ein Konto des DC09 Receivers) ab und leitet
@@ -32,6 +33,7 @@ use SIADC09\PanelText;
  * @version       0.01
  *
  * @property array $Diagnostics Die letzten Meldungen mit ihrer Auswertung (für die Diagnosedaten)
+ * @property array $OutputDue Nächste zyklische Abfrage je Schaltausgang (Nummer => Unix-Zeit)
  * @method bool SendDebug(string $Message, mixed $Data, int $Format)
  */
 class DC09AlarmPanel extends IPSModuleStrict
@@ -43,6 +45,7 @@ class DC09AlarmPanel extends IPSModuleStrict
     private const PropertyAccount = 'Account';
     private const PropertyAreas = 'Areas';
     private const PropertyZones = 'Zones';
+    private const PropertyOutputs = 'Outputs';
     private const PropertySupervisionTimeout = 'SupervisionTimeout';
     private const PropertyVerification = 'VerificationVariable';
     private const PropertyScript = 'Script';
@@ -50,16 +53,23 @@ class DC09AlarmPanel extends IPSModuleStrict
     private const ColumnNumber = 'Number';
     private const ColumnName = 'Name';
     private const ColumnType = 'Type';
+    /** Ausgang mit Impuls: Er fällt im Gerät von selbst wieder ab. */
+    private const ColumnPulse = 'Pulse';
+    /** Abstand in Sekunden, in dem der Zustand des Ausgangs abgefragt wird; 0 = nur nach dem Verbindungsaufbau */
+    private const ColumnInterval = 'Interval';
     /** Attribut mit den anstehenden Ereignissen */
     private const AttributeState = 'State';
     /** Timer der Überwachung */
     private const TimerSupervision = 'Supervision';
+    /** Timer für die zyklische Abfrage der Schaltausgänge */
+    private const TimerOutputQuery = 'OutputQuery';
     /** Status: Konto ungültig */
     private const StatusInvalidAccount = IS_EBASE + 1;
     /** Variablen */
     private const VarState = 'STATE';
     private const VarAreaPrefix = 'AREA_';
     private const VarZonePrefix = 'ZONE_';
+    private const VarOutputPrefix = 'OUTPUT_';
     private const VarAlarm = 'ALARM';
     private const VarAlarmType = 'ALARM_TYPE';
     private const VarTamper = 'TAMPER';
@@ -81,7 +91,9 @@ class DC09AlarmPanel extends IPSModuleStrict
     /** Anzahl der Meldungen in den Diagnosedaten */
     private const DiagnosticsEntries = 50;
     /** Gruppen der anstehenden Ereignisse im Attribut */
-    private const Groups = [Category::Alarm, Category::Tamper, Category::Trouble, Category::AcLoss, Category::LowBattery];
+    /** Zonen (Meldelinien), die den Zustand Scharf melden; nur bei VdS 2465, dort nennt die Meldung die Linie */
+    private const GroupArmZone = 'ArmZone';
+    private const Groups = [Category::Alarm, Category::Tamper, Category::Trouble, Category::AcLoss, Category::LowBattery, self::GroupArmZone];
     /** Farben */
     private const ColorGrey = 0x9E9E9E;
     private const ColorGreen = 0x4CAF50;
@@ -99,13 +111,16 @@ class DC09AlarmPanel extends IPSModuleStrict
         $this->RegisterPropertyString(self::PropertyAccount, '');
         $this->RegisterPropertyString(self::PropertyAreas, '[]');
         $this->RegisterPropertyString(self::PropertyZones, '[]');
+        $this->RegisterPropertyString(self::PropertyOutputs, '[]');
         $this->RegisterPropertyInteger(self::PropertySupervisionTimeout, 0);
         $this->RegisterPropertyBoolean(self::PropertyVerification, false);
         $this->RegisterPropertyInteger(self::PropertyScript, 1);
         $this->RegisterAttributeString(self::AttributeState, '[]');
         $this->RegisterTimer(self::TimerSupervision, 0, 'IPS_RequestAction($_IPS["TARGET"], "' . self::TimerSupervision . '", true);');
+        $this->RegisterTimer(self::TimerOutputQuery, 0, 'IPS_RequestAction($_IPS["TARGET"], "' . self::TimerOutputQuery . '", true);');
         // Die Diagnosedaten bleiben bei ApplyChanges erhalten, damit eine Änderung der Konfiguration den Verlauf nicht löscht.
         $this->Diagnostics = ['Messages' => [], 'SupervisionCount' => 0, 'SupervisionLast' => ''];
+        $this->OutputDue = [];
     }
 
     /**
@@ -119,6 +134,7 @@ class DC09AlarmPanel extends IPSModuleStrict
 
         $Areas = $this->GetAreas();
         $Zones = $this->GetZones();
+        $Outputs = $this->GetOutputs();
 
         if (count($Areas ?? []) === 0) {
             $this->MaintainArmState(self::VarState, $this->Translate('State'), 1);
@@ -148,6 +164,16 @@ class DC09AlarmPanel extends IPSModuleStrict
             $Name = ($Zone[self::ColumnName] !== '') ? $Zone[self::ColumnName] : sprintf($this->Translate('Zone %d'), $Number);
             $this->MaintainBoolean(self::VarZonePrefix . $Number, $Name, $Position++, 'Idle', 'Triggered', 'sensor', false, false, 'sensor-on');
         }
+        // Schaltausgänge des Geräts (nur an einem VdS 2465 Empfänger): schaltbare Variablen
+        $Position = 500;
+        foreach ($Outputs ?? [] as $Number => $Output) {
+            $Name = $Output[self::ColumnName];
+            $Ident = self::VarOutputPrefix . $Number;
+            $this->MaintainVariable($Ident, ($Name !== '') ? $Name : sprintf($this->Translate('Output %d'), $Number), VARIABLETYPE_BOOLEAN, [
+                'PRESENTATION' => VARIABLE_PRESENTATION_SWITCH
+            ], $Position++, true);
+            $this->EnableAction($Ident);
+        }
         $this->MaintainText(self::VarLastCode, 'Code of last message', 1000);
         $this->MaintainText(self::VarLastText, 'Last message', 1001);
         $this->MaintainNumber(self::VarLastZone, 'Zone of last message', 1002);
@@ -176,14 +202,17 @@ class DC09AlarmPanel extends IPSModuleStrict
         }
         $this->MaintainBoolean(self::VarConnection, 'Connection', 1100, 'Disconnected', 'Connected', 'link', true, true);
 
-        // Variablen von Bereichen und Zonen, die nicht mehr in den Listen stehen, werden entfernt (Hinweis im Formular).
-        if (($Areas !== null) && ($Zones !== null)) {
+        // Variablen von Bereichen, Zonen und Ausgängen, die nicht mehr in den Listen stehen, werden entfernt (Hinweis im Formular).
+        if (($Areas !== null) && ($Zones !== null) && ($Outputs !== null)) {
             foreach (IPS_GetChildrenIDs($this->InstanceID) as $ChildID) {
                 $Ident = IPS_GetObject($ChildID)['ObjectIdent'];
                 if (preg_match('/^' . self::VarAreaPrefix . '(\d+)$/', $Ident, $Parts) && !isset($Areas[(int) $Parts[1]])) {
                     $this->UnregisterVariable($Ident);
                 }
                 if (preg_match('/^' . self::VarZonePrefix . '(\d+)$/', $Ident, $Parts) && !isset($Zones[(int) $Parts[1]])) {
+                    $this->UnregisterVariable($Ident);
+                }
+                if (preg_match('/^' . self::VarOutputPrefix . '(\d+)$/', $Ident, $Parts) && !isset($Outputs[(int) $Parts[1]])) {
                     $this->UnregisterVariable($Ident);
                 }
             }
@@ -195,12 +224,27 @@ class DC09AlarmPanel extends IPSModuleStrict
         $this->SetReceiveDataFilter('.*"' . Field::Account . '":"' . ($Account ?? '-') . '".*');
         $Timeout = $this->ReadPropertyInteger(self::PropertySupervisionTimeout);
         $this->SetTimerInterval(self::TimerSupervision, (($Account !== null) && ($Timeout > 0)) ? $Timeout * 60000 : 0);
+        // Zyklische Abfrage je Ausgang mit eigenem Abstand (ohne die Ausgänge mit Impuls).
+        $Due = [];
+        if ($Account !== null) {
+            foreach ($Outputs ?? [] as $Number => $Output) {
+                if (!$Output[self::ColumnPulse] && ($Output[self::ColumnInterval] > 0)) {
+                    $Due[$Number] = time() + $Output[self::ColumnInterval];
+                }
+            }
+        }
+        $this->OutputDue = $Due;
+        $this->ScheduleOutputQuery();
 
         if ($Account === null) {
             $this->SetStatus((trim($this->ReadPropertyString(self::PropertyAccount)) === '') ? IS_INACTIVE : self::StatusInvalidAccount);
             return;
         }
         $this->SetStatus(IS_ACTIVE);
+        // Zustand der Schaltausgänge holen; ohne verbundenes Gerät geschieht nichts.
+        if (IPS_GetKernelRunlevel() == KR_READY) {
+            $this->QueryOutputs();
+        }
     }
 
     /**
@@ -218,7 +262,124 @@ class DC09AlarmPanel extends IPSModuleStrict
             $this->SetValue(self::VarConnection, false);
             return;
         }
+        if ($Ident === self::TimerOutputQuery) {
+            // Fällige Ausgänge abfragen und ihre nächste Abfrage planen.
+            $Outputs = $this->GetOutputs() ?? [];
+            $Due = $this->OutputDue;
+            $Now = time();
+            $Numbers = [];
+            foreach ($Due as $Number => $Time) {
+                if (!isset($Outputs[$Number]) || ($Outputs[$Number][self::ColumnInterval] <= 0)) {
+                    unset($Due[$Number]);
+                } elseif ($Time <= $Now) {
+                    $Numbers[] = (int) $Number;
+                    $Due[$Number] = $Now + $Outputs[$Number][self::ColumnInterval];
+                }
+            }
+            $this->OutputDue = $Due;
+            $this->ScheduleOutputQuery();
+            if (count($Numbers) > 0) {
+                // Zusatzabfrage: Ist das Gerät nicht verbunden, zeigt das die Variable „Verbindung“; hier nur im Debug.
+                $Error = $this->QueryOutputs($Numbers);
+                if ($Error !== '') {
+                    $this->SendDebug('Output query', $Error, 0);
+                }
+            }
+            return;
+        }
+        if (preg_match('/^' . self::VarOutputPrefix . '(\d+)$/', $Ident, $Parts)) {
+            $this->SwitchOutput((int) $Parts[1], (bool) $Value);
+            return;
+        }
         echo sprintf($this->Translate('Invalid Ident: %s'), $Ident) . PHP_EOL;
+    }
+
+    /**
+     * Schaltet einen Schaltausgang des Geräts (Fernschalten, nur an einem VdS 2465 Empfänger).
+     * Die Variable des Ausgangs folgt erst, wenn das Gerät den Befehl quittiert hat.
+     *
+     * @param int  $Number Nummer des Ausgangs aus der Liste der Ausgänge
+     * @param bool $State  true = ein, false = aus
+     *
+     * @return bool true, wenn das Gerät den Befehl quittiert hat
+     */
+    public function SwitchOutput(int $Number, bool $State): bool
+    {
+        $Outputs = $this->GetOutputs() ?? [];
+        $Account = $this->GetAccount();
+        if (!isset($Outputs[$Number])) {
+            echo sprintf($this->Translate('Output %d is not in the list of outputs.'), $Number) . PHP_EOL;
+            return false;
+        }
+        if (($Account === null) || !$this->HasActiveParent()) {
+            echo $this->Translate('The instance is not connected to an active receiver.') . PHP_EOL;
+            return false;
+        }
+        $Answer = json_decode((string) $this->SendDataToParent(json_encode([
+            'DataID'                 => GUID::ToReceiver,
+            'Function'               => ReceiverFunction::SwitchOutput,
+            Field::Account           => $Account,
+            ReceiverFunction::Number => $Number,
+            ReceiverFunction::State  => $State
+        ])), true);
+        if (!is_array($Answer)) {
+            echo $this->Translate('Outputs can only be switched with a VdS 2465 receiver.') . PHP_EOL;
+            return false;
+        }
+        if (!($Answer[ReceiverFunction::Success] ?? false)) {
+            // Der Empfänger liefert die Meldung bereits übersetzt.
+            echo (string) ($Answer[ReceiverFunction::Error] ?? '') . PHP_EOL;
+            return false;
+        }
+        $this->SetValue(self::VarOutputPrefix . $Number, $State);
+        if ($State && $Outputs[$Number][self::ColumnPulse]) {
+            // Impuls: Der Ausgang fällt im Gerät von selbst ab, ohne dass es das meldet.
+            $this->SetValue(self::VarOutputPrefix . $Number, false);
+        }
+        return true;
+    }
+
+    /**
+     * Fragt beim Gerät den Zustand der Schaltausgänge der Liste ab (ohne die Ausgänge mit Impuls, nur an einem VdS 2465 Empfänger).
+     * Die Variablen folgen, sobald das Gerät antwortet.
+     *
+     * @return bool true, wenn die Abfrage gesendet wurde
+     */
+    public function RequestOutputStates(): bool
+    {
+        $Error = $this->QueryOutputs();
+        if ($Error !== '') {
+            echo $Error . PHP_EOL;
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Fragt beim Gerät den Zustand eines Schaltausgangs ab (nur an einem VdS 2465 Empfänger, nicht für Ausgänge mit Impuls).
+     * Die Variable folgt, sobald das Gerät antwortet.
+     *
+     * @param int $Number Nummer des Ausgangs aus der Liste der Ausgänge
+     *
+     * @return bool true, wenn die Abfrage gesendet wurde
+     */
+    public function RequestOutputState(int $Number): bool
+    {
+        $Outputs = $this->GetOutputs() ?? [];
+        if (!isset($Outputs[$Number])) {
+            echo sprintf($this->Translate('Output %d is not in the list of outputs.'), $Number) . PHP_EOL;
+            return false;
+        }
+        if ($Outputs[$Number][self::ColumnPulse]) {
+            echo sprintf($this->Translate('Output %d is a pulse output, its state cannot be queried.'), $Number) . PHP_EOL;
+            return false;
+        }
+        $Error = $this->QueryOutputs([$Number]);
+        if ($Error !== '') {
+            echo $Error . PHP_EOL;
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -245,6 +406,7 @@ class DC09AlarmPanel extends IPSModuleStrict
             'SupervisionTimeout' => $this->ReadPropertyInteger(self::PropertySupervisionTimeout),
             'Areas'              => json_decode($this->ReadPropertyString(self::PropertyAreas), true),
             'Zones'              => json_decode($this->ReadPropertyString(self::PropertyZones), true),
+            'Outputs'            => json_decode($this->ReadPropertyString(self::PropertyOutputs), true),
             'Variables'          => $Variables,
             'Pending'            => $this->ReadState()
         ] + $this->Diagnostics;
@@ -269,6 +431,19 @@ class DC09AlarmPanel extends IPSModuleStrict
         $this->SetValue(self::VarConnection, true);
         $Timeout = $this->ReadPropertyInteger(self::PropertySupervisionTimeout);
         $this->SetTimerInterval(self::TimerSupervision, ($Timeout > 0) ? $Timeout * 60000 : 0);
+
+        // VdS 2465: Zustände der Schaltausgänge; nach einem neuen Verbindungsaufbau werden sie abgefragt.
+        $Outputs = $this->GetOutputs() ?? [];
+        foreach ($Data[Field::Outputs] ?? [] as $Output) {
+            $Number = (int) ($Output[Field::OutputNumber] ?? -1);
+            // Ausgänge mit Impuls folgen keinem gemeldeten Zustand, sie stehen nach dem Schalten wieder auf Aus.
+            if (isset($Outputs[$Number]) && !$Outputs[$Number][self::ColumnPulse] && @$this->GetIDForIdent(self::VarOutputPrefix . $Number)) {
+                $this->SetValue(self::VarOutputPrefix . $Number, (bool) ($Output[Field::OutputOn] ?? false));
+            }
+        }
+        if ($Data[Field::Connected] ?? false) {
+            $this->QueryOutputs();
+        }
 
         $Events = $Data[Field::Events] ?? [];
         $Diagnostics = $this->Diagnostics;
@@ -308,6 +483,14 @@ class DC09AlarmPanel extends IPSModuleStrict
             $Zone = $this->ToNumber($Event->Zone);
             if ($Classification !== null) {
                 $this->ApplyEvent($State, $Classification, $Area, $Zone, $Zones, $Areas);
+                if (($Classification->Category === Category::Arm) && ($Event->Format === MessageType::Vds) && ($Zone > 0)) {
+                    // VdS 2465: Scharf und Unscharf kommen von einer Meldelinie, die Zone folgt dem Zustand.
+                    if ($Classification->ArmState === ArmState::Disarmed) {
+                        unset($State[self::GroupArmZone][$Zone]);
+                    } else {
+                        $State[self::GroupArmZone][$Zone] = 1;
+                    }
+                }
             } else {
                 $this->SendDebug('Code without effect on the state', $Event->Code, 0);
             }
@@ -375,7 +558,7 @@ class DC09AlarmPanel extends IPSModuleStrict
                     }
                 }
             }
-            $this->SetValue(self::VarZonePrefix . $Number, $Triggered);
+            $this->SetValue(self::VarZonePrefix . $Number, $Triggered || isset($State[self::GroupArmZone][$Number]));
         }
         $Time = (int) ($Data[Field::Timestamp] ?? 0);
         $this->SetValue(self::VarLastTime, ($Time > 0) ? $Time : (int) ($Data[Field::Received] ?? time()));
@@ -552,6 +735,75 @@ class DC09AlarmPanel extends IPSModuleStrict
         }
         ksort($Areas);
         return $Areas;
+    }
+
+    /**
+     * Liefert die Schaltausgänge der Konfiguration (Nummer => [Name, Pulse]) oder null, wenn die Liste nicht lesbar ist.
+     */
+    private function GetOutputs(): ?array
+    {
+        $Rows = json_decode($this->ReadPropertyString(self::PropertyOutputs), true);
+        if (!is_array($Rows)) {
+            return null;
+        }
+        $Outputs = [];
+        foreach ($Rows as $Row) {
+            if (!isset($Row[self::ColumnNumber])) {
+                return null;
+            }
+            $Number = (int) $Row[self::ColumnNumber];
+            if (($Number >= 1) && !isset($Outputs[$Number])) {
+                $Outputs[$Number] = [
+                    self::ColumnName     => trim((string) ($Row[self::ColumnName] ?? '')),
+                    self::ColumnPulse    => (bool) ($Row[self::ColumnPulse] ?? false),
+                    self::ColumnInterval => max(0, (int) ($Row[self::ColumnInterval] ?? 0))
+                ];
+            }
+        }
+        ksort($Outputs);
+        return $Outputs;
+    }
+
+    /**
+     * Stellt den Timer der zyklischen Abfrage auf den nächsten fälligen Ausgang.
+     */
+    private function ScheduleOutputQuery(): void
+    {
+        $Due = $this->OutputDue;
+        $this->SetTimerInterval(self::TimerOutputQuery, (count($Due) > 0) ? max(1, min($Due) - time()) * 1000 : 0);
+    }
+
+    /**
+     * Bittet den Empfänger, den Zustand der Schaltausgänge der Liste beim Gerät abzufragen (ohne die Ausgänge mit Impuls). Die Antworten kommen als Meldung.
+     *
+     * @param int[]|null $Numbers nur diese Ausgänge, ohne Angabe alle
+     *
+     * @return string leer, wenn die Abfrage gesendet wurde, sonst die übersetzte Fehlermeldung
+     */
+    private function QueryOutputs(?array $Numbers = null): string
+    {
+        $Outputs = array_filter($this->GetOutputs() ?? [], fn (array $Output): bool => !$Output[self::ColumnPulse]);
+        if ($Numbers !== null) {
+            $Outputs = array_intersect_key($Outputs, array_flip($Numbers));
+        }
+        $Account = $this->GetAccount();
+        if (count($Outputs) === 0) {
+            return $this->Translate('The list of outputs contains no output whose state can be queried.');
+        }
+        if (($Account === null) || !$this->HasActiveParent()) {
+            return $this->Translate('The instance is not connected to an active receiver.');
+        }
+        $Answer = json_decode((string) $this->SendDataToParent(json_encode([
+            'DataID'                  => GUID::ToReceiver,
+            'Function'                => ReceiverFunction::QueryOutputs,
+            Field::Account            => $Account,
+            ReceiverFunction::Numbers => array_keys($Outputs)
+        ])), true);
+        if (!is_array($Answer)) {
+            return $this->Translate('Outputs can only be switched with a VdS 2465 receiver.');
+        }
+        // Der Empfänger liefert die Meldung bereits übersetzt.
+        return ($Answer[ReceiverFunction::Success] ?? false) ? '' : (string) ($Answer[ReceiverFunction::Error] ?? '');
     }
 
     /**
